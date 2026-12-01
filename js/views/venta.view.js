@@ -106,14 +106,21 @@ export function formularioCliente({ ciudades, sugerido = "", requiereDireccion =
         ["consumidor", "Consumidor final"],
         ["identificado", "Con cédula, RUC o pasaporte"],
     ];
+    // Ciudad y sector de la factura. Si en este mismo formulario se crea una
+    // direccion, se ocultan: el servidor toma el sector de esa direccion
+    // (crearFacturacion -> idDireccion), asi que preguntarlos otra vez era
+    // pedir dos veces el mismo dato y arriesgar que no coincidieran.
+    const sectorFactura = [
+        campo({ nombre: "fac_idCiudad", etiqueta: "Ciudad", tipo: "seleccion", requerido: true, opciones: ciudades }),
+        campoSector("fac_"),
+    ];
     const zonaIdentificacion = el("div", { class: "grilla-form", hidden: !esNumero },
         campo({ nombre: "idTipoIdentificacion", etiqueta: "Tipo de identificación", tipo: "seleccion", requerido: true, opciones: TIPOS_ID, valor: esNumero && sugerido.trim().length === 13 ? "04" : "05" }),
         campo({ nombre: "identificacion", etiqueta: "Identificación", requerido: true, max: 20, valor: esNumero ? sugerido.trim() : "" }),
         campo({ nombre: "razonSocial", etiqueta: "A nombre de (razón social)", requerido: true, max: 150, ayuda: "Como debe salir en la factura" }),
         campo({ nombre: "correoFactura", etiqueta: "Correo para la factura", tipo: "correo", max: 120 }),
         // sector obligatorio en la factura (la direccion no)
-        campo({ nombre: "fac_idCiudad", etiqueta: "Ciudad", tipo: "seleccion", requerido: true, opciones: ciudades }),
-        campoSector("fac_"));
+        sectorFactura);
     const fsFact = el("fieldset", { class: "mb-3" },
         el("legend", { class: "form-label fs-6 fw-semibold" }, "Datos de facturación"),
         radiosFact.map(([v, t]) => {
@@ -126,8 +133,11 @@ export function formularioCliente({ ciudades, sugerido = "", requiereDireccion =
         zonaIdentificacion);
     const conDir = nuevoId("con-dir");
     const zonaDireccion = el("div", { class: "grilla-form", hidden: !requiereDireccion }, camposDireccion(ciudades));
+    // el sector de la factura sale de la direccion cuando hay direccion
+    const sincronizarSectorFactura = () => sectorFactura.forEach((c) => { c.hidden = casillaDir.checked; });
     const casillaDir = el("input", { class: "form-check-input", type: "checkbox", id: conDir, checked: requiereDireccion, disabled: requiereDireccion,
-        onchange: (e) => { zonaDireccion.hidden = !e.target.checked; } });
+        onchange: (e) => { zonaDireccion.hidden = !e.target.checked; sincronizarSectorFactura(); } });
+    sincronizarSectorFactura();
     const boton = el("button", { type: "submit", class: "btn btn-primary" }, "Crear cliente y usarlo");
     const form = el("form", { novalidate: true },
         resumen,
@@ -164,14 +174,17 @@ export function formularioCliente({ ciudades, sugerido = "", requiereDireccion =
         marcar("telefono", v("telefono") ? validarValor(v("telefono"), { etiqueta: "Teléfono", patron: "telefono", tipo: "telefono" }) : null);
         marcar("correo", v("correo") ? validarValor(v("correo"), { etiqueta: "Correo", patron: "correo", tipo: "correo" }) : null);
         const modo = form.elements.namedItem("facturacion").value;
+        // con direccion, su sector es tambien el de la factura: ni se pide ni se valida aqui
+        const usarDir = casillaDir.checked;
         if (modo === "identificado") {
             marcar("identificacion", errorIdentificacion(v("idTipoIdentificacion"), v("identificacion")));
             marcar("razonSocial", validarValor(v("razonSocial"), { etiqueta: "Razón social", requerido: true, patron: "nombre", max: 150 }));
             marcar("correoFactura", v("correoFactura") ? validarValor(v("correoFactura"), { etiqueta: "Correo", patron: "correo", tipo: "correo" }) : null);
-            marcar("fac_idCiudad", v("fac_idCiudad") ? null : "Elige la ciudad del sector.");
-            validarSector(form, errores, "fac_");
+            if (!usarDir) {
+                marcar("fac_idCiudad", v("fac_idCiudad") ? null : "Elige la ciudad del sector.");
+                validarSector(form, errores, "fac_");
+            }
         }
-        const usarDir = casillaDir.checked;
         if (usarDir) validarDireccion(form, errores);
         if (errores.length) return mostrarResumen(resumen, errores);
         mostrarResumen(resumen, []);
@@ -181,8 +194,9 @@ export function formularioCliente({ ciudades, sugerido = "", requiereDireccion =
         if (v("correo")) datos.correo = v("correo").toLowerCase();
         if (modo === "consumidor") datos.facturacion = { consumidorFinal: true };
         if (modo === "identificado") {
-            datos.facturacion = { idTipoIdentificacion: v("idTipoIdentificacion"), identificacion: v("identificacion").toUpperCase(), razonSocial: v("razonSocial"),
-                idCiudad: Number(v("fac_idCiudad")), sector: v("fac_sector") };
+            datos.facturacion = { idTipoIdentificacion: v("idTipoIdentificacion"), identificacion: v("identificacion").toUpperCase(), razonSocial: v("razonSocial") };
+            // sin direccion hay que decir el sector; con direccion lo hereda de ella
+            if (!usarDir) Object.assign(datos.facturacion, { idCiudad: Number(v("fac_idCiudad")), sector: v("fac_sector") });
             if (v("correoFactura")) datos.facturacion.correo = v("correoFactura").toLowerCase();
         }
         if (usarDir) datos.direccion = leerDireccion(form);

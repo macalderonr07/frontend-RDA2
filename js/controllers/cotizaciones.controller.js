@@ -8,6 +8,7 @@ import { navegar } from "../core/router.js";
 import { sesion } from "../core/sesion.js";
 import { CotizacionModelo, VentaModelo } from "../models/negocio.model.js";
 import { alerta, cargando, confirmar, dialogo, encabezado, insignia, paginacion, tabla, zonaAlertas } from "../views/componentes.js";
+import { formulario } from "../views/formulario.js";
 
 const contenido = () => document.getElementById("contenido");
 const estado = { page: 1, q: "", estado: "PENDIENTE" };
@@ -169,17 +170,65 @@ export async function ficha({ id }) {
         d.abrir();
     }
 
+    /**
+     * Confirmar = crear el pedido. El carrito de la tienda no pregunta la
+     * direccion, asi que la forma de entrega se decide recien aqui: a domicilio
+     * (queda la fila en envio, como en POST /pedidos) o retiro en el local.
+     * Si el cliente no tiene direcciones guardadas, solo se ofrece el local.
+     */
     async function confirmarCotizacion() {
         const faltan = cot.lineas.filter((l) => l.falta);
-        const aviso = faltan.length ? ` Ojo: hoy no alcanza el stock de ${faltan.map((l) => l.prd_nombre).join(", ")}.` : "";
-        if (!(await confirmar({ titulo: "Confirmar como pedido", mensaje: `Se crea el pedido con estos productos y se reserva el stock.${aviso} ¿Continuar?`, textoConfirmar: "Confirmar pedido" }))) return;
-        try {
-            const { idPedido } = await CotizacionModelo.confirmar(cot.id);
-            sessionStorage.setItem("ce_admin_mensaje", `${cot.numero} confirmada: es el pedido #${idPedido}.`);
-            navegar(`/ventas/${idPedido}`);
-        } catch (error) {
-            alertas.error(error);
+        const ficha = await VentaModelo.cliente(cot.id_cliente).catch(() => null);
+        const direcciones = (ficha?.direcciones ?? []).map((x) => ({ valor: x.id, etiqueta: x.etiqueta }));
+        const campos = [
+            { nombre: "entrega", etiqueta: "Forma de entrega", tipo: "opciones", requerido: true,
+              opciones: [{ valor: "LOCAL", etiqueta: "Retira en el local" },
+                         ...(direcciones.length ? [{ valor: "DOMICILIO", etiqueta: "Entrega a domicilio" }] : [])] },
+        ];
+        if (direcciones.length) {
+            campos.push(
+                { nombre: "idDireccion", etiqueta: "Dirección de entrega", tipo: "seleccion", requerido: true, opciones: direcciones },
+                { nombre: "costoEnvio", etiqueta: "Costo del envío (USD)", tipo: "dinero", ayuda: "0 si no se le cobra el envío" }
+            );
         }
+        let d;
+        const { form } = formulario({
+            campos,
+            valores: { entrega: "LOCAL", idDireccion: direcciones[0]?.valor, costoEnvio: 0 },
+            textoEnviar: "Confirmar pedido",
+            alCancelar: () => d.cerrar(),
+            alEnviar: async (datos) => {
+                const aDomicilio = datos.entrega === "DOMICILIO";
+                const { idPedido } = await CotizacionModelo.confirmar(
+                    cot.id,
+                    aDomicilio ? { envio: { idDireccion: Number(datos.idDireccion), costo: Number(datos.costoEnvio) || 0 } } : {}
+                );
+                d.cerrar();
+                sessionStorage.setItem(
+                    "ce_admin_mensaje",
+                    `${cot.numero} confirmada: es el pedido #${idPedido} (${aDomicilio ? "entrega a domicilio" : "retira en el local"}).`
+                );
+                navegar(`/ventas/${idPedido}`);
+            },
+        });
+        // los datos del envio solo se piden si la entrega es a domicilio
+        const entrega = form.elements.namedItem("entrega");
+        const zonaEnvio = ["idDireccion", "costoEnvio"].map((n) => form.elements.namedItem(n)?.closest(".mb-3")).filter(Boolean);
+        const sincronizarEnvio = () => zonaEnvio.forEach((z) => { z.hidden = entrega.value !== "DOMICILIO"; });
+        entrega.addEventListener("change", sincronizarEnvio);
+        sincronizarEnvio();
+        d = dialogo({
+            titulo: `Confirmar ${cot.numero} como pedido`,
+            contenido: [
+                el("p", { class: "text-body-secondary" }, "Se crea el pedido con estos productos, con los precios y ofertas vigentes, y se reserva el stock."),
+                faltan.length ? alerta("warning", `Hoy no alcanza el stock de ${faltan.map((l) => l.prd_nombre).join(", ")}.`) : null,
+                direcciones.length
+                    ? null
+                    : el("p", { class: "small text-body-secondary" }, "Este cliente no tiene direcciones guardadas, así que solo se puede entregar en el local. Para enviarlo a domicilio, agrégale una dirección desde Venta nueva y vuelve a confirmar."),
+                form,
+            ],
+        });
+        d.abrir();
     }
 
     async function descartar() {

@@ -18,13 +18,22 @@ import { dialogoProducto, formularioCliente, formularioDireccion, usarSectores }
 
 const contenido = () => document.getElementById("contenido");
 
-export async function nueva() {
+/**
+ * Venta nueva y, con idPedidoEditar, CORRECCION de un pedido que todavia no se
+ * cobro. Es la misma pantalla porque es el mismo trabajo (elegir productos y
+ * cantidades con sus minimos, incrementos y disponible); al corregir, el
+ * cliente, el canal y la entrega ya estan decididos y no se tocan aqui, y al
+ * guardar se reemplazan las lineas (PUT) en vez de crear un pedido (POST).
+ */
+export async function nueva(idPedidoEditar = null) {
+    const editando = idPedidoEditar != null;
+    const tituloVista = editando ? `Corregir el pedido #${idPedidoEditar}` : "Nueva venta en tienda";
     if (!sesion.puede("VENTA_REGISTRAR")) {
-        montar(contenido(), encabezado({ titulo: "Nueva venta" }), alerta("warning", "No tienes permiso para registrar ventas."));
+        montar(contenido(), encabezado({ titulo: tituloVista }), alerta("warning", "No tienes permiso para registrar ventas."));
         return;
     }
     if (!sesion.usuario.esEmpleado) {
-        montar(contenido(), encabezado({ titulo: "Nueva venta" }), alerta("warning", "Para registrar ventas tu usuario necesita su ficha de empleado (Talento humano › Empleados)."));
+        montar(contenido(), encabezado({ titulo: tituloVista }), alerta("warning", "Para registrar ventas tu usuario necesita su ficha de empleado (Talento humano › Empleados)."));
         return;
     }
     montar(contenido(), cargando());
@@ -35,6 +44,43 @@ export async function nueva() {
     let entrega = "local"; // local | domicilio
     const lineas = []; // { pres, cantidad, idLote, detalle }
     const resumen = resumenErrores();
+
+    // ---- Modo correccion: se precarga lo que el pedido tiene hoy
+    let pedido = null;
+    if (editando) {
+        try {
+            pedido = await VentaModelo.pedido(idPedidoEditar);
+        } catch (error) {
+            montar(contenido(), encabezado({ titulo: tituloVista }), alerta("danger", error.message ?? "No se pudo cargar el pedido."));
+            return;
+        }
+        if (pedido.estado !== "PEN" || Number(pedido.pagado) > 0) {
+            montar(contenido(), encabezado({ titulo: tituloVista }),
+                alerta("warning", `Solo se corrige un pedido pendiente y sin pagos. El #${idPedidoEditar} está ${pedido.estado_nombre?.toLowerCase() ?? pedido.estado}${Number(pedido.pagado) > 0 ? ` y ya tiene ${formato.dinero(pedido.pagado)} pagado` : ""}.`),
+                el("p", {}, el("a", { class: "btn btn-outline-secondary", href: `#/ventas/${idPedidoEditar}` }, "Volver al pedido")));
+            return;
+        }
+        cliente = await VentaModelo.cliente(pedido.id_cliente).catch(() => null);
+        for (const l of pedido.lineas) {
+            lineas.push({
+                idLote: l.id_lote_reservado ?? null,
+                cantidad: l.cantidad,
+                detalle: l.pieza ? `pieza ${l.pieza}` : null,
+                pres: {
+                    id_presentacion: l.id_presentacion,
+                    prd_nombre: l.prd_nombre,
+                    var_sku: l.var_sku,
+                    presentacion: l.presentacion,
+                    precio_final_con_iva: l.precio_final_con_iva ?? l.precio_con_iva,
+                    cantidad_minima: l.cantidad_minima,
+                    incremento: l.incremento,
+                    // lo que el pedido ya tiene reservado NO cuenta como ocupado
+                    // para si mismo: si no, dejar la cantidad como esta fallaria
+                    disponible: Number(l.disponible ?? 0) + Number(l.cantidad),
+                },
+            });
+        }
+    }
 
     // ------------------------------------------------ 1. Cliente
     const zonaCliente = el("div");
@@ -112,12 +158,23 @@ export async function nueva() {
                 el("p", { class: "fs-5 fw-semibold mb-1" }, cliente.nombre),
                 el("p", { class: "small mb-0" }, ids.length ? `Factura a nombre de: ${ids.join("; ")}` : "Sin datos de facturación todavía (se crean al emitir la factura)."),
                 cliente.telefonos.length ? el("p", { class: "small mb-0" }, `Teléfono: ${cliente.telefonos.join(", ")}`) : null),
-            el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", onclick: () => { cliente = null; pintarCliente(); pintarEntrega(); document.getElementById(idBuscaCli)?.focus(); } }, "Cambiar cliente")));
+            // al corregir, el cliente del pedido no se cambia desde aqui
+            editando
+                ? null
+                : el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", onclick: () => { cliente = null; pintarCliente(); pintarEntrega(); document.getElementById(idBuscaCli)?.focus(); } }, "Cambiar cliente")));
     }
 
     // ------------------------------------------------ 2. Entrega
     const zonaEntrega = el("div");
     function pintarEntrega() {
+        // Al corregir solo se cambian los productos: la entrega ya se decidio
+        // al crear el pedido y vive en la tabla envio, que esta edicion no toca.
+        if (editando) {
+            montar(zonaEntrega, el("p", { class: "small text-body-secondary mb-0" },
+                pedido?.envio ? `Entrega a domicilio: ${pedido.envio.direccion}.` : "Entrega: retira en el local.",
+                " Aquí solo se corrigen los productos."));
+            return;
+        }
         const nombre = nuevoId("entrega");
         const radios = el("fieldset", { class: "mb-2" }, el("legend", { class: "form-label fs-6 fw-semibold" }, "Entrega"),
             [["local", "Retira en el local"], ["domicilio", "Pedido a domicilio (envío)"]].map(([v, t]) => {
@@ -273,14 +330,20 @@ export async function nueva() {
             el("h2", { class: "h5", id: "tituloCliente", tabindex: "-1" }, "1. Cliente"),
             zonaCliente,
             el("hr"),
-            el("div", { class: "grilla-form" },
-                campo({ nombre: "canal", etiqueta: "Canal", tipo: "opciones", requerido: true, opciones: [{ valor: "TDA", etiqueta: "Tienda física" }, { valor: "WSP", etiqueta: "WhatsApp / teléfono" }], valor: "TDA" })),
+            // el canal de un pedido que ya existe no se cambia al corregirlo
+            editando
+                ? el("p", { class: "small text-body-secondary" }, `Canal: ${pedido?.canal ?? "—"}.`)
+                : el("div", { class: "grilla-form" },
+                    campo({ nombre: "canal", etiqueta: "Canal", tipo: "opciones", requerido: true, opciones: [{ valor: "TDA", etiqueta: "Tienda física" }, { valor: "WSP", etiqueta: "WhatsApp / teléfono" }], valor: "TDA" })),
             zonaEntrega));
     const form = el("form", { novalidate: true, class: "card", "aria-labelledby": "tituloRegistrar" }, el("div", { class: "card-body" },
         el("h2", { class: "h5", id: "tituloRegistrar" }, "3. Registrar"),
         resumen, notaObligatorios(),
-        campo({ nombre: "observacion", etiqueta: "Observación", tipo: "textoLargo", max: 250 }),
-        el("div", { class: "d-flex flex-wrap gap-2" }, el("button", { type: "submit", class: "btn btn-primary" }, "Registrar venta"), el("a", { class: "btn btn-outline-secondary", href: "#/ventas" }, "Cancelar"))));
+        // la observacion es del alta: al corregir no se reescribe
+        editando ? null : campo({ nombre: "observacion", etiqueta: "Observación", tipo: "textoLargo", max: 250 }),
+        el("div", { class: "d-flex flex-wrap gap-2" },
+            el("button", { type: "submit", class: "btn btn-primary" }, editando ? "Guardar los cambios" : "Registrar venta"),
+            el("a", { class: "btn btn-outline-secondary", href: editando ? `#/ventas/${idPedidoEditar}` : "#/ventas" }, "Cancelar"))));
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -316,6 +379,14 @@ export async function nueva() {
         if (errores.length) return mostrarResumen(resumen, errores);
         mostrarResumen(resumen, []);
         try {
+            if (editando) {
+                const v = await VentaModelo.editarLineas(idPedidoEditar, {
+                    lineas: lineas.map((l) => ({ idPresentacion: l.pres.id_presentacion, cantidad: Number(l.cantidad), ...(l.idLote ? { idLote: l.idLote } : {}) })),
+                });
+                sessionStorage.setItem("ce_admin_mensaje", `Pedido #${idPedidoEditar} corregido: ahora son ${formato.dinero(v.total)}.`);
+                navegar(`/ventas/${idPedidoEditar}`);
+                return;
+            }
             const obs = form.elements.namedItem("observacion").value.trim();
             const v = await VentaModelo.crearPedido({
                 idCliente: cliente.idCliente,
@@ -335,6 +406,14 @@ export async function nueva() {
     pintarEntrega();
     pintarLineas();
     montar(contenido(), el("section", { "aria-labelledby": "tituloVista" },
-        encabezado({ titulo: "Nueva venta en tienda", descripcion: "Primero el cliente, luego los productos. El precio, la oferta y el descuento por volumen los aplica la base al registrar.", miga: [{ texto: "Pedidos", href: "#/ventas" }, { texto: "Nueva venta" }] }),
+        encabezado({
+            titulo: tituloVista,
+            descripcion: editando
+                ? "Se reemplazan los productos del pedido: se libera lo que tenía reservado y se vuelve a reservar con los precios y ofertas de hoy. Si el stock ya no alcanza, el pedido queda como está."
+                : "Primero el cliente, luego los productos. El precio, la oferta y el descuento por volumen los aplica la base al registrar.",
+            miga: editando
+                ? [{ texto: "Pedidos", href: "#/ventas" }, { texto: `#${idPedidoEditar}`, href: `#/ventas/${idPedidoEditar}` }, { texto: "Corregir" }]
+                : [{ texto: "Pedidos", href: "#/ventas" }, { texto: "Nueva venta" }],
+        }),
         tarjetaCliente, seccionProductos, form));
 }

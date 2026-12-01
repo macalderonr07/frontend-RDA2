@@ -381,7 +381,10 @@ export async function orden({ id }) {
 export async function comprobantes() {
     const alertas = zonaAlertas();
     montar(contenido(), cargando("Cargando facturas de proveedores…"));
-    const proveedores = await RecursoModelo.opciones("proveedores");
+    const [proveedores, metodos] = await Promise.all([
+        RecursoModelo.opciones("proveedores"),
+        RecursoModelo.opciones("metodos-pago"),
+    ]);
     const est = { page: 1 };
     async function pintar(mensaje) {
         let datos = { data: [], meta: null };
@@ -409,12 +412,65 @@ export async function comprobantes() {
                     { titulo: "Vence", valor: (c) => formato.fecha(c.vencimiento), clave: "vencimiento" },
                     { titulo: "Total", numerica: true, valor: (c) => formato.dinero(c.total), clave: "total" },
                     { titulo: "Saldo", numerica: true, valor: (c) => formato.dinero(c.saldo), clave: "saldo" },
+                    { titulo: "Pagado", numerica: true, valor: (c) => formato.dinero(c.pagado), clave: "pagado" },
                     { titulo: "Estado", valor: (c) => (c.saldo <= 0 ? insignia("Pagada", "success") : c.vencida ? insignia("Vencida", "danger") : insignia("Por pagar", "warning")) },
+                    {
+                        titulo: "Acciones",
+                        valor: (c) =>
+                            c.saldo > 0 && sesion.puede("PAGO_REGISTRAR")
+                                ? el("button", { type: "button", class: "btn btn-sm btn-outline-primary", onclick: () => pagar(c) },
+                                    "Registrar pago",
+                                    el("span", { class: "visually-hidden" }, ` de la factura ${c.numero} de ${c.proveedor}`))
+                                : null,
+                    },
                 ],
             }),
             paginacion(datos.meta, (n) => { est.page = n; pintar(); })));
         if (mensaje) alertas.exito(mensaje);
     }
+    /**
+     * Pago (total o parcial) de una factura del proveedor. Se muestran los
+     * pagos ya hechos para que nadie pague dos veces lo mismo mirando solo el
+     * total; el saldo y el permiso los vuelve a exigir la base.
+     */
+    async function pagar(c) {
+        const hechos = await CompraModelo.pagosComprobante(c.id).catch(() => []);
+        let d;
+        const { form } = formulario({
+            campos: [
+                { nombre: "idMetodoPago", etiqueta: "Forma de pago", tipo: "seleccion", requerido: true, opciones: metodos },
+                { nombre: "monto", etiqueta: "Monto (USD)", tipo: "dinero", requerido: true, ayuda: `Como máximo el saldo: ${formato.dinero(c.saldo)}` },
+                { nombre: "referencia", etiqueta: "Referencia", tipo: "texto", patron: "texto", max: 60, ayuda: "N.º de transferencia, cheque o comprobante (opcional)" },
+            ],
+            // lo normal es cancelar el saldo completo: viene propuesto y se puede bajar
+            valores: { monto: c.saldo, idMetodoPago: metodos.find((x) => /transferencia/i.test(x.etiqueta))?.valor ?? metodos[0]?.valor },
+            textoEnviar: "Registrar pago",
+            alCancelar: () => d.cerrar(),
+            alEnviar: async (datos) => {
+                await CompraModelo.pagarComprobante(c.id, { ...datos, idMetodoPago: Number(datos.idMetodoPago) });
+                d.cerrar();
+                await pintar(`Pago registrado en la factura ${c.numero}.`);
+            },
+        });
+        const previos = hechos.length
+            ? el("div", { class: "mb-3" },
+                el("p", { class: "fw-semibold mb-1" }, `${hechos.length} ${plural("pago", hechos.length)} ya ${hechos.length === 1 ? "registrado" : "registrados"}`),
+                el("ul", { class: "small mb-0" }, hechos.map((p) =>
+                    el("li", {}, `${formato.fecha(p.fecha)} · ${p.metodo} · ${formato.dinero(p.monto)}${p.referencia ? ` · ${p.referencia}` : ""}`))))
+            : null;
+        d = dialogo({
+            titulo: `Pagar ${c.numero} — ${c.proveedor}`,
+            contenido: [
+                el("p", { class: "text-body-secondary" },
+                    `Total ${formato.dinero(c.total)} · pagado ${formato.dinero(c.pagado)} · saldo ${formato.dinero(c.saldo)}.`),
+                previos,
+                form,
+            ],
+            grande: Boolean(previos),
+        });
+        d.abrir();
+    }
+
     function nuevo() {
         let d;
         const { form } = formulario({
