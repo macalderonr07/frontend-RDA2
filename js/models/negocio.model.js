@@ -48,6 +48,8 @@ export const CompraModelo = {
     recepcionar: (id, recepcion) => api.post(`/compras/ordenes/${id}/recepciones`, recepcion).then(datos),
     comprobantes: (filtros) => api.get("/compras/comprobantes", filtros),
     registrarComprobante: (c) => api.post("/compras/comprobantes", c).then(datos),
+    pagosComprobante: (id) => api.get(`/compras/comprobantes/${id}/pagos`).then(datos),
+    pagarComprobante: (id, pago) => api.post(`/compras/comprobantes/${id}/pagos`, pago).then(datos),
     porFacturar: () => api.get("/compras/por-facturar").then(datos),
 };
 
@@ -58,7 +60,8 @@ export const CotizacionModelo = {
     cambiarCantidad: (id, idLinea, cantidad) => api.patch(`/ventas/cotizaciones/${id}/lineas/${idLinea}`, { cantidad }).then(datos),
     quitarLinea: (id, idLinea) => api.delete(`/ventas/cotizaciones/${id}/lineas/${idLinea}`).then(datos),
     agregarLinea: (id, linea) => api.post(`/ventas/cotizaciones/${id}/lineas`, linea).then(datos),
-    confirmar: (id) => api.post(`/ventas/cotizaciones/${id}/confirmar`, {}).then(datos),
+    // sin envio retira en el local; con { envio: { idDireccion, costo? } } va a domicilio
+    confirmar: (id, entrega = {}) => api.post(`/ventas/cotizaciones/${id}/confirmar`, entrega).then(datos),
     descartar: (id) => api.delete(`/ventas/cotizaciones/${id}`),
 };
 
@@ -66,6 +69,8 @@ export const VentaModelo = {
     pedidos: (filtros) => api.get("/ventas/pedidos", filtros),
     pedido: (id) => api.get(`/ventas/pedidos/${id}`).then(datos),
     crearPedido: (pedido) => api.post("/ventas/pedidos", pedido).then(datos),
+    // reemplaza las lineas de un pedido aun sin cobrar (la base exige PEN y sin pagos)
+    editarLineas: (id, d) => api.put(`/ventas/pedidos/${id}/lineas`, d).then(datos),
     pagar: (id, pago) => api.post(`/ventas/pedidos/${id}/pagos`, pago).then(datos),
     facturar: (id, factura) => api.post(`/ventas/pedidos/${id}/factura`, factura).then(datos),
     cambiarEstado: (id, estado, observacion) => api.post(`/ventas/pedidos/${id}/estado`, { estado, observacion }).then(datos),

@@ -121,6 +121,10 @@ export async function pedido({ id }) {
         const saldo = Math.round((p.total - p.cubierto) * 100) / 100;
         const acciones = [];
         if (sesion.puede("PAGO_REGISTRAR") && ["PEN", "PAG", "FAC"].includes(p.estado) && saldo > 0) acciones.push(el("button", { type: "button", class: "btn btn-primary", onclick: () => pagar(p, saldo) }, "Registrar pago"));
+        // corregir los productos solo mientras no haya entrado dinero
+        if (sesion.puede("VENTA_REGISTRAR") && p.estado === "PEN" && Number(p.pagado) === 0 && p.comprobantes.length === 0) {
+            acciones.push(el("a", { class: "btn btn-outline-primary", href: `#/ventas/${p.id_pedido}/editar` }, "Corregir productos"));
+        }
         if (sesion.puede("VENTA_FACTURAR") && p.estado === "PAG" && p.comprobantes.length === 0) acciones.push(el("button", { type: "button", class: "btn btn-primary", onclick: () => facturar(p, false) }, "Emitir comprobante"));
         // venta a credito: se factura sin estar pagado y el saldo queda como cuenta por cobrar
         if (sesion.puede("VENTA_FACTURAR") && sesion.puede("CREDITO_OTORGAR") && p.estado === "PEN" && saldo > 0 && p.comprobantes.length === 0) {
@@ -389,6 +393,13 @@ export async function pedido({ id }) {
 // ------------------------------------------------------------------ Venta de mostrador
 // (en su propio modulo: cliente primero, entrega, productos)
 export { nueva } from "./venta-nueva.controller.js";
+
+// Corregir un pedido aun sin cobrar: la misma pantalla de la venta nueva, con
+// el pedido precargado (sus productos) y el cliente y la entrega ya fijados.
+export async function editar({ id }) {
+    const { nueva } = await import("./venta-nueva.controller.js");
+    return nueva(Number(id));
+}
 
 // ------------------------------------------------------------------ Cuentas por cobrar
 export async function cobros() {

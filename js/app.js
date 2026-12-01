@@ -222,6 +222,8 @@ ruta("/ventas/cotizaciones", cotizaciones.lista);
 ruta("/ventas/cotizaciones/:id", cotizaciones.ficha);
 ruta("/ventas/realizadas", ventas.realizadas);
 ruta("/ventas/cobros", ventas.cobros);
+// antes de "/ventas/:id": si no, "/ventas/7/editar" no coincidiria con nada
+ruta("/ventas/:id/editar", ventas.editar);
 ruta("/ventas/:id", ventas.pedido);
 ruta("/usuarios", seguridad.usuarios);
 ruta("/roles", seguridad.roles);
