@@ -100,15 +100,24 @@ async function elegirOrden(pagina, etiqueta) {
 
 const sinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 /** Que se sale del ancho, para que un fallo de scroll diga DONDE buscar. */
-const desbordes = (p) => p.evaluate(() =>
-    [...document.querySelectorAll("body *")]
+const desbordes = (p) => p.evaluate(() => {
+    // Lo que esta dentro de un contenedor desplazable (una tabla en su
+    // .table-responsive) sobresale sin empujar la pagina: no es el culpable.
+    const recortado = (e) => {
+        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+            if (["auto", "scroll", "hidden"].includes(getComputedStyle(a).overflowX)) return true;
+        }
+        return false;
+    };
+    return [...document.querySelectorAll("body *")]
         .map((e) => ({ e, c: e.getBoundingClientRect() }))
-        .filter(({ c }) => c.width > 0 && c.right > window.innerWidth + 1)
+        .filter(({ e, c }) => c.width > 0 && c.right > window.innerWidth + 1 && !recortado(e))
         .slice(0, 6)
         .map(({ e, c }) => {
             const clases = typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/s+/).slice(0, 2).join(".")}` : "";
             return `desborde ${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${clases} llega a ${Math.round(c.right)}px`;
-        }));
+        });
+});
 
 try {
     // ------------------------------------------------------------ Ingreso
@@ -827,7 +836,13 @@ try {
     ok(/anterior o igual/.test(await p.textContent("form.filtro-periodo")), "período al revés: error en texto junto al filtro");
     await visitar(p, "/reportes/categoria/Ventas");
     ok((await p.locator(".grilla-reportes li").count()) >= 4, "Reportes de ventas: solo los de esa categoría");
-        await visitar(p, "/reportes/ventas-por-periodo?desde=2026-11-01&hasta=2026-11-30&agrupar=dia");
+    // Ultimos 30 dias, no un mes escrito a mano: una base recien instalada no
+    // tiene ventas en noviembre de 2026, y el grafico solo se dibuja con datos
+    // (reportes.controller.js). Las ventas que registran humo y flujos son de
+    // HOY, asi que esta ventana siempre las incluye.
+    const dia = (d) => new Date(d).toISOString().slice(0, 10);
+    const periodoConDatos = `desde=${dia(Date.now() - 29 * 864e5)}&hasta=${dia(Date.now() + 864e5)}`;
+    await visitar(p, `/reportes/ventas-por-periodo?${periodoConDatos}&agrupar=dia`);
     ok(await p.isVisible(".grafico-barras"), "reporte con gráfico de barras accesible");
     ok(/Totales: Pedidos/.test(await p.textContent(".totales-reporte")), "el reporte muestra sus totales");
     const [descarga] = await Promise.all([p.waitForEvent("download"), p.click("button:text('Descargar CSV (Excel)')")]);
