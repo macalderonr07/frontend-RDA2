@@ -24,8 +24,16 @@ const contenido = () => document.getElementById("contenido");
  * cantidades con sus minimos, incrementos y disponible); al corregir, el
  * cliente, el canal y la entrega ya estan decididos y no se tocan aqui, y al
  * guardar se reemplazan las lineas (PUT) en vez de crear un pedido (POST).
+ *
+ * Se llega por dos puertas y con argumentos distintos: como controlador de la
+ * ruta /ventas/nueva, que el router llama con SUS parametros ({ consulta }), y
+ * desde editar(), que pasa el numero del pedido. Ese objeto del router se
+ * tomaba por un id, la pantalla creia estar corrigiendo y pedia
+ * /ventas/pedidos/[object Object] -> 422: "Nueva venta en tienda" quedaba
+ * inservible. Solo un entero positivo es un pedido a corregir.
  */
-export async function nueva(idPedidoEditar = null) {
+export async function nueva(parametros = null) {
+    const idPedidoEditar = Number.isInteger(parametros) && parametros > 0 ? parametros : null;
     const editando = idPedidoEditar != null;
     const tituloVista = editando ? `Corregir el pedido #${idPedidoEditar}` : "Nueva venta en tienda";
     if (!sesion.puede("VENTA_REGISTRAR")) {

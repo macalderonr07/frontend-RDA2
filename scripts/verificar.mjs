@@ -99,6 +99,25 @@ async function elegirOrden(pagina, etiqueta) {
 }
 
 const sinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+/** Que se sale del ancho, para que un fallo de scroll diga DONDE buscar. */
+const desbordes = (p) => p.evaluate(() => {
+    // Lo que esta dentro de un contenedor desplazable (una tabla en su
+    // .table-responsive) sobresale sin empujar la pagina: no es el culpable.
+    const recortado = (e) => {
+        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+            if (["auto", "scroll", "hidden"].includes(getComputedStyle(a).overflowX)) return true;
+        }
+        return false;
+    };
+    return [...document.querySelectorAll("body *")]
+        .map((e) => ({ e, c: e.getBoundingClientRect() }))
+        .filter(({ e, c }) => c.width > 0 && c.right > window.innerWidth + 1 && !recortado(e))
+        .slice(0, 6)
+        .map(({ e, c }) => {
+            const clases = typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/s+/).slice(0, 2).join(".")}` : "";
+            return `desborde ${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${clases} llega a ${Math.round(c.right)}px`;
+        });
+});
 
 try {
     // ------------------------------------------------------------ Ingreso
@@ -165,7 +184,9 @@ try {
         await visitar(p, ruta);
         const violaciones = await axe(p);
         const sinErrores = p.errores.length === 0;
-        ok(violaciones.length === 0 && sinErrores && (await sinScroll(p)), `${ruta}`, [...violaciones, ...p.errores].join(" | "));
+        const cabe = await sinScroll(p);
+        ok(violaciones.length === 0 && sinErrores && cabe, `${ruta}`,
+            [...violaciones, ...p.errores, ...(cabe ? [] : await desbordes(p))].join(" | "));
         p.errores = [];
     }
 
@@ -176,7 +197,9 @@ try {
         for (const ruta of ["/", "/productos", "/productos/nuevo", `/productos/${idProducto}`, "/inventario", "/ventas/nueva", "/r/proveedores/nuevo", "/usuarios", "/reportes", "/reportes/ventas-por-linea"]) {
             await visitar(q, ruta);
             const violaciones = await axe(q);
-            ok(violaciones.length === 0 && q.errores.length === 0 && (await sinScroll(q)), `${nombre} · ${ruta}`, [...violaciones, ...q.errores].join(" | "));
+            const cabe = await sinScroll(q);
+            ok(violaciones.length === 0 && q.errores.length === 0 && cabe, `${nombre} · ${ruta}`,
+                [...violaciones, ...q.errores, ...(cabe ? [] : await desbordes(q))].join(" | "));
             q.errores = [];
         }
         if (nombre === "celular") {
@@ -243,8 +266,13 @@ try {
     await p.waitForFunction(() => document.querySelector("th[aria-sort=ascending]"));
     ok((await p.$eval(".tabla-admin tbody th", (c) => c.textContent.trim())) === "Azuay", "pulsar el encabezado invierte el orden (A → Z)");
     await visitar(p, `/productos/${idProducto}`);
+    // tabla() solo agrega el menú donde vale la pena ordenar (más de 3 filas,
+    // ver componentes.js): se comprueba el contrato en los DOS sentidos, no que
+    // esté siempre.
+    const variantes = await p.$eval("section[aria-labelledby=tituloVariantes] .tabla-admin tbody tr", (f) => f.length);
     const sel = await p.$("section[aria-labelledby=tituloVariantes] select[id^=ordenar]");
-    ok(Boolean(sel), "las tablas sin paginar también tienen menú «Ordenar por» (para celular)");
+    ok(variantes > 3 ? Boolean(sel) : sel === null,
+        `las tablas sin paginar tienen menú «Ordenar por» cuando vale la pena (${variantes} variantes)`);
     // Ficha del producto en pestanas (patron ARIA tabs, flechas del teclado)
     const tabs = await p.$$eval("[role=tablist] [role=tab]", (t) => t.map((x) => x.textContent));
     ok(tabs.length === 5 && /Variantes/.test(tabs[0]) && tabs.some((x) => /Proveedores/.test(x)), "ficha del producto en 5 pestañas (con Proveedores)", tabs.join(" | "));
@@ -808,7 +836,13 @@ try {
     ok(/anterior o igual/.test(await p.textContent("form.filtro-periodo")), "período al revés: error en texto junto al filtro");
     await visitar(p, "/reportes/categoria/Ventas");
     ok((await p.locator(".grilla-reportes li").count()) >= 4, "Reportes de ventas: solo los de esa categoría");
-        await visitar(p, "/reportes/ventas-por-periodo?desde=2026-11-01&hasta=2026-11-30&agrupar=dia");
+    // Ultimos 30 dias, no un mes escrito a mano: una base recien instalada no
+    // tiene ventas en noviembre de 2026, y el grafico solo se dibuja con datos
+    // (reportes.controller.js). Las ventas que registran humo y flujos son de
+    // HOY, asi que esta ventana siempre las incluye.
+    const dia = (d) => new Date(d).toISOString().slice(0, 10);
+    const periodoConDatos = `desde=${dia(Date.now() - 29 * 864e5)}&hasta=${dia(Date.now() + 864e5)}`;
+    await visitar(p, `/reportes/ventas-por-periodo?${periodoConDatos}&agrupar=dia`);
     ok(await p.isVisible(".grafico-barras"), "reporte con gráfico de barras accesible");
     ok(/Totales: Pedidos/.test(await p.textContent(".totales-reporte")), "el reporte muestra sus totales");
     const [descarga] = await Promise.all([p.waitForEvent("download"), p.click("button:text('Descargar CSV (Excel)')")]);

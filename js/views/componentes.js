@@ -158,7 +158,7 @@ export function ordenarTablaDom(tablaEl, { excluir = ["Acción", "Acciones"] } =
     };
     const tipoDe = (i) => ([...cuerpo.rows].some((tr) => typeof valorCelda(tr, i) === "number") ? "numero" : "texto");
     const idSelect = nuevoId("ordenar");
-    const selector = el("select", { id: idSelect, class: "form-select form-select-sm w-auto" });
+    const selector = el("select", { id: idSelect, class: "form-select form-select-sm w-auto select-orden" });
     const anuncio = el("span", { class: "visually-hidden", "aria-live": "polite" });
     function opciones() {
         montar(selector, el("option", { value: "" }, "Como vienen"),
@@ -232,7 +232,7 @@ export function tabla({ titulo, columnas, filas, acciones = null, vacio = "No ha
     const cuerpo = el("tbody");
     const encabezados = [];
     const idSelect = nuevoId("ordenar");
-    const selector = el("select", { id: idSelect, class: "form-select form-select-sm w-auto" },
+    const selector = el("select", { id: idSelect, class: "form-select form-select-sm w-auto select-orden" },
         el("option", { value: "" }, servidor ? "Predeterminado" : "Como vienen"),
         ordenables.flatMap(({ c, i }) => ["asc", "desc"].map((dir) =>
             el("option", { value: `${i}:${dir}`, selected: estado.i === i && estado.dir === dir }, `${c.titulo}: ${textoDireccion(c, dir)}`))));
