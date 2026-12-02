@@ -706,6 +706,7 @@ try {
     await bandas.nth(1).fill("7.5");
     ok(/Suman 13,5/.test(await p.textContent(".modal.show fieldset")), "la suma de las bandas se actualiza al escribir (13,5 de 20)");
     await p.mouse.move(0, 0);
+    await p.waitForTimeout(300); // que termine la transicion: axe mide el color final, no el del hover
     const violRecepcion = await axe(p);
     ok(violRecepcion.length === 0, "recepción con campos de bandas sin violaciones de axe (WCAG 2.2 AA)", violRecepcion.join(" | "));
     await p.click(".modal.show button[type=submit]");
@@ -847,6 +848,8 @@ try {
     ok(/Totales: Pedidos/.test(await p.textContent(".totales-reporte")), "el reporte muestra sus totales");
     const [descarga] = await Promise.all([p.waitForEvent("download"), p.click("button:text('Descargar CSV (Excel)')")]);
     ok(/ventas-por-periodo\.csv$/.test(descarga.suggestedFilename()), "descarga CSV del reporte");
+    await p.mouse.move(0, 0);
+    await p.waitForTimeout(300); // idem: se acaba de pulsar «Descargar CSV»
     const violacionesReporte = await axe(p);
     ok(violacionesReporte.length === 0, "detalle del reporte sin violaciones de axe", violacionesReporte.join(" | "));
 
