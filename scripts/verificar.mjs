@@ -99,6 +99,16 @@ async function elegirOrden(pagina, etiqueta) {
 }
 
 const sinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+/** Que se sale del ancho, para que un fallo de scroll diga DONDE buscar. */
+const desbordes = (p) => p.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+        .map((e) => ({ e, c: e.getBoundingClientRect() }))
+        .filter(({ c }) => c.width > 0 && c.right > window.innerWidth + 1)
+        .slice(0, 6)
+        .map(({ e, c }) => {
+            const clases = typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/s+/).slice(0, 2).join(".")}` : "";
+            return `desborde ${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${clases} llega a ${Math.round(c.right)}px`;
+        }));
 
 try {
     // ------------------------------------------------------------ Ingreso
@@ -165,7 +175,9 @@ try {
         await visitar(p, ruta);
         const violaciones = await axe(p);
         const sinErrores = p.errores.length === 0;
-        ok(violaciones.length === 0 && sinErrores && (await sinScroll(p)), `${ruta}`, [...violaciones, ...p.errores].join(" | "));
+        const cabe = await sinScroll(p);
+        ok(violaciones.length === 0 && sinErrores && cabe, `${ruta}`,
+            [...violaciones, ...p.errores, ...(cabe ? [] : await desbordes(p))].join(" | "));
         p.errores = [];
     }
 
@@ -176,7 +188,9 @@ try {
         for (const ruta of ["/", "/productos", "/productos/nuevo", `/productos/${idProducto}`, "/inventario", "/ventas/nueva", "/r/proveedores/nuevo", "/usuarios", "/reportes", "/reportes/ventas-por-linea"]) {
             await visitar(q, ruta);
             const violaciones = await axe(q);
-            ok(violaciones.length === 0 && q.errores.length === 0 && (await sinScroll(q)), `${nombre} · ${ruta}`, [...violaciones, ...q.errores].join(" | "));
+            const cabe = await sinScroll(q);
+            ok(violaciones.length === 0 && q.errores.length === 0 && cabe, `${nombre} · ${ruta}`,
+                [...violaciones, ...q.errores, ...(cabe ? [] : await desbordes(q))].join(" | "));
             q.errores = [];
         }
         if (nombre === "celular") {
@@ -243,8 +257,13 @@ try {
     await p.waitForFunction(() => document.querySelector("th[aria-sort=ascending]"));
     ok((await p.$eval(".tabla-admin tbody th", (c) => c.textContent.trim())) === "Azuay", "pulsar el encabezado invierte el orden (A → Z)");
     await visitar(p, `/productos/${idProducto}`);
+    // tabla() solo agrega el menú donde vale la pena ordenar (más de 3 filas,
+    // ver componentes.js): se comprueba el contrato en los DOS sentidos, no que
+    // esté siempre.
+    const variantes = await p.$eval("section[aria-labelledby=tituloVariantes] .tabla-admin tbody tr", (f) => f.length);
     const sel = await p.$("section[aria-labelledby=tituloVariantes] select[id^=ordenar]");
-    ok(Boolean(sel), "las tablas sin paginar también tienen menú «Ordenar por» (para celular)");
+    ok(variantes > 3 ? Boolean(sel) : sel === null,
+        `las tablas sin paginar tienen menú «Ordenar por» cuando vale la pena (${variantes} variantes)`);
     // Ficha del producto en pestanas (patron ARIA tabs, flechas del teclado)
     const tabs = await p.$$eval("[role=tablist] [role=tab]", (t) => t.map((x) => x.textContent));
     ok(tabs.length === 5 && /Variantes/.test(tabs[0]) && tabs.some((x) => /Proveedores/.test(x)), "ficha del producto en 5 pestañas (con Proveedores)", tabs.join(" | "));
