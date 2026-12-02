@@ -804,7 +804,9 @@ try {
     await p.click(".modal.show .btn-danger");
     await p.waitForFunction(() => /eliminado/.test(document.querySelector(".zona-alertas")?.textContent ?? ""), null, { timeout: 15000 });
     ok(true, "rol sin usuarios eliminado");
-    await p.click("button[aria-label='Editar el rol Administrador'], button[aria-label^='Editar el rol Admin']");
+    // por el rol, no por el texto exacto del nombre accesible (que cambia si se
+    // reformula la etiqueta: WCAG 2.5.3 pide que incluya lo que se lee)
+    await p.locator("button[aria-label*='rol Administrador']").first().click();
     await p.waitForSelector(".modal.show input[name=permisos]");
     ok(await p.$eval(".modal.show input[value=USUARIO_GESTIONAR]", (i) => i.disabled && i.checked), "ADMIN conserva siempre el permiso de gestionar usuarios");
     await p.click(".modal.show button:text('Cancelar')");

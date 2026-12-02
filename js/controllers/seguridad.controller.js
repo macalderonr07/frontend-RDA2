@@ -222,7 +222,7 @@ export async function roles() {
                             ? el("p", { class: "small text-body-secondary mb-0" }, "Rol técnico de la base: no se modifica.")
                             : puedeEditar
                               ? el("div", { class: "d-flex flex-wrap gap-2" },
-                                    el("button", { type: "button", class: "btn btn-sm btn-outline-primary", "aria-label": `Editar el rol ${r.nombre}`, onclick: () => editar(r, todos) }, "Editar permisos"),
+                                    el("button", { type: "button", class: "btn btn-sm btn-outline-primary", "aria-label": `Editar permisos del rol ${r.nombre}`, onclick: () => editar(r, todos) }, "Editar permisos"),
                                     r.codigo !== "ADMIN" ? el("button", { type: "button", class: "btn btn-sm btn-outline-danger", "aria-label": `Eliminar el rol ${r.nombre}`, onclick: () => eliminar(r) }, "Eliminar") : null)
                               : null));
             }))));
