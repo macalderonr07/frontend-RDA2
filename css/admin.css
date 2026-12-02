@@ -665,14 +665,18 @@ th[aria-sort="descending"] .btn-orden {
 .orden-movil { display: none; }
 @media (max-width: 767.98px) {
   .orden-movil { display: flex; flex-wrap: wrap; }
-  /* El <select> lleva w-auto (width: auto), asi que mide su opcion mas larga
-     ("Precio con IVA (USD): menor a mayor"), y en un contenedor flex no se
-     encoge por debajo de eso: a 375 px empujaba la pagina entera. Que pueda
-     encogerse y recortar el texto. */
-  .orden-movil select {
-    min-width: 0;
-    max-width: 100%;
-  }
+}
+
+/* El <select> de «Ordenar por» lleva w-auto (width: auto), asi que mide su
+   opcion mas larga ("Precio con IVA (USD): menor a mayor") y, dentro de un
+   contenedor flex, no se encoge por debajo de su contenido: a 375 px empujaba
+   la pagina entera. Que pueda encogerse y recortar el texto. La clase va en el
+   propio select porque los dos menus de orden lo envuelven distinto:
+   tabla() usa .orden-movil (solo en celular) y ordenarTablaDom() una fila
+   flex suelta (tambien en escritorio). */
+.select-orden {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Fila elegida en una tabla maestro-detalle (variante abierta en inventario) */
