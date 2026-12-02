@@ -64,7 +64,23 @@ async function nuevaPagina({ ancho = 1366, alto = 900, tema = "light" } = {}) {
     return pagina;
 }
 
+/**
+ * axe mide los colores COMPUTADOS, así que una transición a medio camino le
+ * hace reportar contrastes que no existen: #8a9873 sobre #afb9a0 era el punto
+ * medio del hover de un botón, y un diálogo entrando dio 45 violaciones de
+ * golpe (todo mezclado con el fondo). Antes de medir se aparta el ratón y se
+ * espera a que no quede ninguna transición corriendo. Las animaciones
+ * infinitas (el spinner de «cargando») no cuentan: nunca terminan.
+ */
 async function axe(pagina) {
+    await pagina.mouse.move(0, 0);
+    await pagina
+        .waitForFunction(
+            () => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming?.().iterations === Infinity),
+            null,
+            { timeout: 3000 }
+        )
+        .catch(() => {});
     await pagina.addScriptTag({ content: AXE });
     return pagina.evaluate(async () => {
         const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
@@ -705,7 +721,6 @@ try {
     await bandas.nth(0).fill("6");
     await bandas.nth(1).fill("7.5");
     ok(/Suman 13,5/.test(await p.textContent(".modal.show fieldset")), "la suma de las bandas se actualiza al escribir (13,5 de 20)");
-    await p.mouse.move(0, 0);
     const violRecepcion = await axe(p);
     ok(violRecepcion.length === 0, "recepción con campos de bandas sin violaciones de axe (WCAG 2.2 AA)", violRecepcion.join(" | "));
     await p.click(".modal.show button[type=submit]");
