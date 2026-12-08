@@ -17,6 +17,7 @@ import Comprobantes from "./vue/pantallas/Comprobantes.vue";
 import Cotizacion from "./vue/pantallas/Cotizacion.vue";
 import Cotizaciones from "./vue/pantallas/Cotizaciones.vue";
 import Inventario from "./vue/pantallas/Inventario.vue";
+import MiCuenta from "./vue/pantallas/MiCuenta.vue";
 import InventarioProducto from "./vue/pantallas/InventarioProducto.vue";
 import InventarioVariante from "./vue/pantallas/InventarioVariante.vue";
 import Ofertas from "./vue/pantallas/Ofertas.vue";
@@ -25,6 +26,8 @@ import Producto from "./vue/pantallas/Producto.vue";
 import ProductoNuevo from "./vue/pantallas/ProductoNuevo.vue";
 import Productos from "./vue/pantallas/Productos.vue";
 import RecursoFormulario from "./vue/pantallas/RecursoFormulario.vue";
+import Roles from "./vue/pantallas/Roles.vue";
+import Usuarios from "./vue/pantallas/Usuarios.vue";
 import VentaNueva from "./vue/pantallas/VentaNueva.vue";
 import Ventas from "./vue/pantallas/Ventas.vue";
 import Reporte from "./vue/pantallas/Reporte.vue";
@@ -32,7 +35,6 @@ import Reportes from "./vue/pantallas/Reportes.vue";
 import ReportesCategoria from "./vue/pantallas/ReportesCategoria.vue";
 import RecursoLista from "./vue/pantallas/RecursoLista.vue";
 import { fijarMeta } from "./vue/recursos.js";
-import * as seguridad from "./controllers/seguridad.controller.js";
 import Tablero from "./vue/pantallas/Tablero.vue";
 import { desmontarVue, montarVue } from "./vue/montar.js";
 import { AuthModelo } from "./models/auth.model.js";
@@ -222,7 +224,7 @@ antes(async () => {
 
 // ---------------------------------------------------------------- Rutas
 ruta("/", () => montarVue(Tablero));
-ruta("/mi-cuenta", seguridad.miCuenta);
+ruta("/mi-cuenta", () => montarVue(MiCuenta));
 ruta("/mi-clave", () => navegar("/mi-cuenta"));
 ruta("/r/:recurso", ({ recurso, consulta }) => montarVue(RecursoLista, { ruta: recurso, consulta }));
 ruta("/r/:recurso/:id", ({ recurso, id }) => montarVue(RecursoFormulario, { ruta: recurso, id }));
@@ -247,8 +249,8 @@ ruta("/ventas/cobros", () => montarVue(Cobros));
 // antes de "/ventas/:id": si no, "/ventas/7/editar" no coincidiria con nada
 ruta("/ventas/:id/editar", ({ id }) => montarVue(VentaNueva, { id }));
 ruta("/ventas/:id", ({ id }) => montarVue(Pedido, { id }));
-ruta("/usuarios", seguridad.usuarios);
-ruta("/roles", seguridad.roles);
+ruta("/usuarios", () => montarVue(Usuarios));
+ruta("/roles", () => montarVue(Roles));
 ruta("/reportes", ({ consulta }) => montarVue(Reportes, { consulta }));
 ruta("/reportes/categoria/:categoria", ({ categoria, consulta }) => montarVue(ReportesCategoria, { categoria, consulta }));
 ruta("/reportes/:nombre", ({ nombre, consulta }) => montarVue(Reporte, { nombre, consulta }));
