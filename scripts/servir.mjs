@@ -5,7 +5,10 @@ import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// Se sirve dist/, el resultado de "vite build": es exactamente lo que se
+// publica en Pages, asi que las pruebas en navegador verifican lo que la gente
+// va a usar y no los fuentes. Los scripts npm construyen antes de correrlas.
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
 const PUERTO = Number(process.env.PORT ?? 8090);
 const TIPOS = {
     ".html": "text/html; charset=utf-8",

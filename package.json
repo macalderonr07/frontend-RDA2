@@ -5,13 +5,20 @@
   "type": "module",
   "description": "Frontend de la administracion de Comercial Elite (HTML5 + Bootstrap 5 + ES6 MVC, WCAG 2.2 AA)",
   "scripts": {
-    "serve": "node scripts/servir.mjs",
-    "verificar": "node scripts/verificar.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite build && node scripts/servir.mjs",
+    "verificar": "vite build && node scripts/verificar.mjs",
     "auditar:formularios": "node scripts/auditar-formularios.mjs",
-    "verificar:sin-api": "node scripts/verificar-sin-api.mjs"
+    "verificar:sin-api": "vite build && node scripts/verificar-sin-api.mjs"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
     "axe-core": "^4.13.0",
-    "playwright": "^1.63.0"
+    "playwright": "^1.63.0",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "vue": "^3.5.47"
   }
 }

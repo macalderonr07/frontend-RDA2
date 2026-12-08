@@ -46,6 +46,9 @@ jobs:
       - name: Instalar dependencias (Playwright y axe-core)
         run: npm ci --no-fund
 
+      - name: Construir el panel (Vite)
+        run: npm run build
+
       - name: Sintaxis de todos los módulos JS
         run: |
           find js scripts -name '*.js' -o -name '*.mjs' | sort | while read -r f; do node --check "$f" || exit 1; done
@@ -69,7 +72,10 @@ jobs:
           ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
         run: |
           rm -rf _site && mkdir _site
-          cp -r index.html css js _site/
+          # dist/ lo dejo "vite build" (lo corre npm run verificar:sin-api).
+          # js/config.js y js/tema-inicial.js salen de public/ y se copian tal
+          # cual, asi que el reemplazo de la URL de la API sigue funcionando.
+          cp -r dist/. _site/
           if [ -n "$ADMIN_API_URL" ]; then
             [[ "$ADMIN_API_URL" =~ ^https://[^[:space:]\"\'\<\>]+$ ]] || { echo "ADMIN_API_URL debe ser una URL https"; exit 1; }
             printf 'window.ADMIN_API_URL = %s;\n' "$(node -p 'JSON.stringify(process.env.ADMIN_API_URL)')" > _site/js/config.js
