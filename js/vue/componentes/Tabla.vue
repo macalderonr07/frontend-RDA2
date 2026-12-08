@@ -59,8 +59,15 @@
                 <tbody>
                     <tr v-for="(f, n) in ordenadas" :key="f.id ?? n" :class="claseFila ? claseFila(f) : null">
                         <template v-for="(c, i) in columnas" :key="c.titulo">
-                            <th v-if="i === 0" scope="row" :class="['fw-normal', c.numerica ? 'text-end' : null]">{{ c.valor(f) }}</th>
-                            <td v-else :class="c.numerica ? 'text-end' : null">{{ c.valor(f) }}</td>
+                            <!-- Celda rica (un enlace, una insignia, subtexto) con un slot por
+                                 columna: <template #celda-codigo="{ fila }">. Sin slot se pinta
+                                 el texto que devuelve valor(), que es el caso de la mayoria. -->
+                            <th v-if="i === 0" scope="row" :class="['fw-normal', c.numerica ? 'text-end' : null]">
+                                <slot :name="nombreSlot(c)" :fila="f">{{ c.valor(f) }}</slot>
+                            </th>
+                            <td v-else :class="c.numerica ? 'text-end' : null">
+                                <slot :name="nombreSlot(c)" :fila="f">{{ c.valor(f) }}</slot>
+                            </td>
                         </template>
                         <td v-if="$slots.acciones" class="text-end">
                             <div class="d-inline-flex flex-wrap gap-1 justify-content-end"><slot name="acciones" :fila="f" /></div>
@@ -138,6 +145,8 @@ function ordenarPor(i, dir) {
     anuncio.value = i >= 0 ? `Ordenado por ${props.columnas[i].titulo}, ${textoDireccion(props.columnas[i], dir)}` : "Orden original";
 }
 const alternar = (i) => ordenarPor(i, estado.value.i === i && estado.value.dir === "asc" ? "desc" : "asc");
+/** Nombre del slot de una columna: celda-<clave> (o celda-<titulo> si no tiene clave). */
+const nombreSlot = (c) => "celda-" + (c.clave ?? c.titulo);
 function desdeSelect(valor) {
     const [i, dir] = valor ? valor.split(":") : [-1, "asc"];
     ordenarPor(Number(i), dir);
