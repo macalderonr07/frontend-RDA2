@@ -14,9 +14,10 @@ import * as productos from "./controllers/productos.controller.js";
 import * as recursos from "./controllers/recurso.controller.js";
 import * as reportes from "./controllers/reportes.controller.js";
 import * as seguridad from "./controllers/seguridad.controller.js";
-import { tablero } from "./controllers/tablero.controller.js";
+import Tablero from "./vue/pantallas/Tablero.vue";
 import * as ventas from "./controllers/ventas.controller.js";
 import * as cotizaciones from "./controllers/cotizaciones.controller.js";
+import { desmontarVue, montarVue } from "./vue/montar.js";
 import { AuthModelo } from "./models/auth.model.js";
 import { alerta, encabezado } from "./views/componentes.js";
 import { marcarMenu, vistaLogin, vistaMenu, vistaUsuario } from "./views/layout.view.js";
@@ -183,6 +184,10 @@ window.addEventListener("admin:sesion-cerrada", () => {
 
 // Toda ruta exige sesion
 antes(async () => {
+    // Mientras conviven las dos formas: si la pantalla anterior era Vue hay que
+    // desmontarla antes de que otra pinte con montar(), o Vue sigue creyendo
+    // que sus nodos estan en el documento.
+    desmontarVue();
     if (!sesion.token) {
         mostrarIngreso();
         return false;
@@ -199,7 +204,7 @@ antes(async () => {
 });
 
 // ---------------------------------------------------------------- Rutas
-ruta("/", tablero);
+ruta("/", () => montarVue(Tablero));
 ruta("/mi-cuenta", seguridad.miCuenta);
 ruta("/mi-clave", () => navegar("/mi-cuenta"));
 ruta("/r/:recurso", recursos.lista);
