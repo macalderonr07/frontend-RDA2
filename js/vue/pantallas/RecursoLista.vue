@@ -88,8 +88,7 @@ import { navegar } from "../../core/router.js";
 import { sesion } from "../../core/sesion.js";
 import { RecursoModelo } from "../../models/recurso.model.js";
 import { confirmar } from "../../views/componentes.js";
-import { valorCelda } from "../../views/recurso.view.js";
-import { camposConOpciones, estadoDe, limpiarOpciones, recursoPorRuta } from "../recursos.js";
+import { camposConOpciones, estadoDe, limpiarOpciones, recursoPorRuta, valorCelda } from "../recursos.js";
 
 const props = defineProps({
     ruta: { type: String, required: true },
