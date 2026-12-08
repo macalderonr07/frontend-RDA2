@@ -12,6 +12,8 @@ import * as compras from "./controllers/compras.controller.js";
 import * as inventario from "./controllers/inventario.controller.js";
 import * as productos from "./controllers/productos.controller.js";
 import * as recursos from "./controllers/recurso.controller.js";
+import RecursoLista from "./vue/pantallas/RecursoLista.vue";
+import { fijarMeta } from "./vue/recursos.js";
 import * as reportes from "./controllers/reportes.controller.js";
 import * as seguridad from "./controllers/seguridad.controller.js";
 import Tablero from "./vue/pantallas/Tablero.vue";
@@ -153,7 +155,7 @@ async function cargarSesion() {
     const [perfil, meta] = await Promise.all([AuthModelo.perfil(), AuthModelo.meta()]);
     sesion.usuario = perfil;
     cargarPatrones(meta.patrones);
-    recursos.fijarMeta(meta);
+    fijarMeta(meta);
     mostrarMarco(meta);
     listo = true;
 }
@@ -207,7 +209,7 @@ antes(async () => {
 ruta("/", () => montarVue(Tablero));
 ruta("/mi-cuenta", seguridad.miCuenta);
 ruta("/mi-clave", () => navegar("/mi-cuenta"));
-ruta("/r/:recurso", recursos.lista);
+ruta("/r/:recurso", ({ recurso, consulta }) => montarVue(RecursoLista, { ruta: recurso, consulta }));
 ruta("/r/:recurso/:id", recursos.formulario);
 ruta("/productos", productos.lista);
 ruta("/productos/nuevo", productos.nuevo);

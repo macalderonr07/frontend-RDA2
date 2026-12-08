@@ -104,8 +104,8 @@ export const ordenServidor = (est, recargar) => ({
 // SERVIDOR: ordenar solo la pagina visible engañaria. Sin `orden`, la tabla
 // tiene todas sus filas y se ordena en el navegador.
 const ES_FECHA = /fecha|emisi|venc|desde|hasta|ingreso|acceso|movimiento|registr|creaci/i;
-const tipoOrden = (c) => c.tipoOrden ?? (c.numerica ? "numero" : ES_FECHA.test(c.titulo) ? "fecha" : "texto");
-const textoDireccion = (c, dir) =>
+export const tipoOrden = (c) => c.tipoOrden ?? (c.numerica ? "numero" : ES_FECHA.test(c.titulo) ? "fecha" : "texto");
+export const textoDireccion = (c, dir) =>
     ({ numero: dir === "asc" ? "de menor a mayor" : "de mayor a menor",
        fecha: dir === "asc" ? "más antiguo primero" : "más reciente primero",
        texto: dir === "asc" ? "A → Z" : "Z → A" })[tipoOrden(c)];
@@ -114,7 +114,7 @@ const textoDe = (v) => (v instanceof Node ? v.textContent : Array.isArray(v) ? v
 const numeroDe = (s) => Number(String(s).replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", "."));
 const colador = new Intl.Collator("es", { numeric: true, sensitivity: "base" });
 
-function claveOrden(c, f) {
+export function claveOrden(c, f) {
     const crudo = c.clave !== undefined ? f[c.clave] : undefined;
     if (crudo !== undefined && crudo !== null && typeof crudo !== "object") return crudo;
     const texto = textoDe(c.valor(f)).trim();
@@ -124,7 +124,7 @@ function claveOrden(c, f) {
     }
     return texto === "—" ? null : texto;
 }
-function comparar(a, b) {
+export function comparar(a, b) {
     if (a === null || a === undefined || a === "") return 1; // vacios siempre al final
     if (b === null || b === undefined || b === "") return -1;
     if (typeof a === "number" && typeof b === "number") return a - b;
