@@ -10,7 +10,11 @@
 // para decidir que menus y botones mostrar.
 const CLAVE = "ce_admin_token";
 const ACTIVIDAD = "ce_admin_actividad";
-export const INACTIVIDAD_MS = 30 * 60 * 1000;
+export const INACTIVIDAD_MS = 5 * 60 * 1000;
+// El mensaje y la frecuencia de revision SALEN de la constante: antes el texto
+// decia "30 minutos" escrito a mano y podia quedar diciendo otra cosa que la
+// que se aplica.
+const MINUTOS_INACTIVIDAD = Math.round(INACTIVIDAD_MS / 60000);
 
 const almacen = {
     leer(k) {
@@ -104,8 +108,10 @@ window.addEventListener("storage", (e) => {
 for (const evento of ["pointerdown", "keydown"]) {
     window.addEventListener(evento, () => sesion.actividad(), { passive: true });
 }
+// Se revisa cinco veces dentro del plazo (y como maximo cada 30 s): revisar
+// cada minuto con un plazo de 5 regalaba hasta un minuto extra de sesion.
 window.setInterval(() => {
     if (sesion.token && vencidaPorInactividad()) {
-        sesion.cerrar({ motivo: "La sesión se cerró tras 30 minutos sin actividad." });
+        sesion.cerrar({ motivo: `La sesión se cerró tras ${MINUTOS_INACTIVIDAD} minutos sin actividad.` });
     }
-}, 60 * 1000);
+}, Math.min(30 * 1000, INACTIVIDAD_MS / 5));
