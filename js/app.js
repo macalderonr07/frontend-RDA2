@@ -36,10 +36,15 @@ import ReportesCategoria from "./vue/pantallas/ReportesCategoria.vue";
 import RecursoLista from "./vue/pantallas/RecursoLista.vue";
 import { fijarMeta } from "./vue/recursos.js";
 import Tablero from "./vue/pantallas/Tablero.vue";
-import { desmontarVue, montarVue } from "./vue/montar.js";
+import MenuLateral from "./vue/componentes/MenuLateral.vue";
+import MenuUsuario from "./vue/componentes/MenuUsuario.vue";
+import Login from "./vue/pantallas/Login.vue";
+import NoEncontrada from "./vue/pantallas/NoEncontrada.vue";
+import { desmontarVue, montarAparte, montarVue } from "./vue/montar.js";
 import { AuthModelo } from "./models/auth.model.js";
-import { alerta, encabezado } from "./views/componentes.js";
-import { marcarMenu, vistaLogin, vistaMenu, vistaUsuario } from "./views/layout.view.js";
+// rutaVista: el ref que lee el menu lateral (el router ya exporta una
+// funcion rutaActual(), de ahi el otro nombre)
+import { rutaActual as rutaVista } from "./vue/layout.js";
 
 const app = document.getElementById("app");
 const contenido = document.getElementById("contenido");
@@ -138,32 +143,36 @@ function menuDelUsuario(meta) {
     ];
 }
 
+let desmontarMarco = [];
+
 function mostrarMarco(meta) {
     app.classList.add("con-menu");
     menu.hidden = false;
     botonMenu.hidden = false;
-    montar(contenidoMenu, vistaMenu(menuDelUsuario(meta)));
-    marcarMenu(contenidoMenu, rutaActual()); // abre la seccion de la pagina actual
-    montar(zonaUsuario, vistaUsuario(sesion.usuario, {
-        alSalir: () => {
-            sesion.cerrar({ motivo: "Cerraste la sesión." });
-        },
-    }));
+    rutaVista.value = rutaActual(); // el menu abre la seccion de la pagina actual
+    desmontarMarco.forEach((f) => f());
+    desmontarMarco = [
+        montarAparte(contenidoMenu, MenuLateral, { grupos: menuDelUsuario(meta) }),
+        montarAparte(zonaUsuario, MenuUsuario, {
+            usuario: sesion.usuario,
+            onSalir: () => sesion.cerrar({ motivo: "Cerraste la sesión." }),
+        }),
+    ];
 }
 
 function ocultarMarco() {
     app.classList.remove("con-menu");
     menu.hidden = true;
     botonMenu.hidden = true;
-    montar(zonaUsuario);
-    montar(contenidoMenu);
+    desmontarMarco.forEach((f) => f());
+    desmontarMarco = [];
 }
 
 // En pantallas chicas el menu es un offcanvas: al elegir una seccion se cierra
 contenidoMenu.addEventListener("click", (e) => {
     if (e.target.closest("a") && window.bootstrap) window.bootstrap.Offcanvas.getInstance(menu)?.hide();
 });
-window.addEventListener("admin:ruta", (e) => marcarMenu(contenidoMenu, e.detail));
+window.addEventListener("admin:ruta", (e) => (rutaVista.value = e.detail));
 
 // ---------------------------------------------------------------- Sesion
 let listo = false;
@@ -181,7 +190,7 @@ function mostrarIngreso() {
     ocultarMarco();
     listo = false;
     document.title = "Ingresar — Administración Comercial Elite";
-    montar(contenido, vistaLogin({
+    montarVue(Login, {
         motivo: sesion.motivoCierre,
         patronCorreo: patron("correo") ?? { regex: /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/u, mensaje: "nombre@dominio.ec" },
         alIngresar: async (correo, clave) => {
@@ -192,7 +201,7 @@ function mostrarIngreso() {
             if (rutaActual() === "/ingresar") navegar("/");
             else await resolver();
         },
-    }));
+    });
     window.requestAnimationFrame(() => document.getElementById("tituloVista")?.focus());
 }
 
@@ -254,10 +263,6 @@ ruta("/roles", () => montarVue(Roles));
 ruta("/reportes", ({ consulta }) => montarVue(Reportes, { consulta }));
 ruta("/reportes/categoria/:categoria", ({ categoria, consulta }) => montarVue(ReportesCategoria, { categoria, consulta }));
 ruta("/reportes/:nombre", ({ nombre, consulta }) => montarVue(Reporte, { nombre, consulta }));
-noEncontrada(({ ruta: r }) => {
-    montar(contenido, encabezado({ titulo: "Página no encontrada" }),
-        alerta("warning", `No existe la sección “${r}”.`),
-        el("a", { href: "#/", class: "btn btn-primary" }, "Ir al inicio"));
-});
+noEncontrada(({ ruta: r }) => montarVue(NoEncontrada, { ruta: r }));
 
 iniciarRouter();
