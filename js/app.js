@@ -12,9 +12,11 @@ import * as compras from "./controllers/compras.controller.js";
 import * as inventario from "./controllers/inventario.controller.js";
 import * as productos from "./controllers/productos.controller.js";
 import RecursoFormulario from "./vue/pantallas/RecursoFormulario.vue";
+import Reporte from "./vue/pantallas/Reporte.vue";
+import Reportes from "./vue/pantallas/Reportes.vue";
+import ReportesCategoria from "./vue/pantallas/ReportesCategoria.vue";
 import RecursoLista from "./vue/pantallas/RecursoLista.vue";
 import { fijarMeta } from "./vue/recursos.js";
-import * as reportes from "./controllers/reportes.controller.js";
 import * as seguridad from "./controllers/seguridad.controller.js";
 import Tablero from "./vue/pantallas/Tablero.vue";
 import * as ventas from "./controllers/ventas.controller.js";
@@ -234,9 +236,9 @@ ruta("/ventas/:id/editar", ventas.editar);
 ruta("/ventas/:id", ventas.pedido);
 ruta("/usuarios", seguridad.usuarios);
 ruta("/roles", seguridad.roles);
-ruta("/reportes", reportes.lista);
-ruta("/reportes/categoria/:categoria", reportes.categoria);
-ruta("/reportes/:nombre", reportes.reporte);
+ruta("/reportes", ({ consulta }) => montarVue(Reportes, { consulta }));
+ruta("/reportes/categoria/:categoria", ({ categoria, consulta }) => montarVue(ReportesCategoria, { categoria, consulta }));
+ruta("/reportes/:nombre", ({ nombre, consulta }) => montarVue(Reporte, { nombre, consulta }));
 noEncontrada(({ ruta: r }) => {
     montar(contenido, encabezado({ titulo: "Página no encontrada" }),
         alerta("warning", `No existe la sección “${r}”.`),
