@@ -6,6 +6,7 @@
 // El estado vive aqui y no en el componente a proposito: al navegar a un
 // registro y volver, la busqueda, los filtros y la pagina siguen puestos. Si
 // viviera en el componente, Vue lo tiraria al desmontarlo.
+import { reactive } from "vue";
 import { RecursoModelo } from "../models/recurso.model.js";
 
 let meta = null;
@@ -30,6 +31,8 @@ export async function camposConOpciones(recurso) {
 
 const estados = new Map();
 export function estadoDe(ruta) {
-    if (!estados.has(ruta)) estados.set(ruta, { page: 1, q: "", filtros: {}, orden: null, dir: "asc" });
+    // reactive: la tabla y la paginacion dependen de esto, y si no Vue no se
+    // entera de que cambio el orden o la pagina.
+    if (!estados.has(ruta)) estados.set(ruta, reactive({ page: 1, q: "", filtros: {}, orden: null, dir: "asc" }));
     return estados.get(ruta);
 }

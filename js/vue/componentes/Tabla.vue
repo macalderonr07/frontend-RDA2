@@ -73,7 +73,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { nuevoId } from "../../core/dom.js";
 import { claveOrden, comparar, textoDireccion } from "../../views/componentes.js";
 
@@ -99,14 +99,16 @@ const ordenables = computed(() =>
 );
 const esOrdenable = (i) => ordenables.value.some((o) => o.i === i);
 
-const estado = ref(estadoInicial());
-function estadoInicial() {
-    return servidor.value
+const estadoLocal = ref({ i: -1, dir: "asc" });
+// Con `orden` manda el padre: aria-sort refleja el orden YA APLICADO, no el
+// pedido. Si se adelantara, el encabezado diria "Z → A" con las filas todavia
+// en "A → Z", y quien usa lector de pantalla no tiene otra forma de saber como
+// esta ordenada la tabla que ese atributo.
+const estado = computed(() =>
+    servidor.value
         ? { i: props.columnas.findIndex((c) => c.clave === props.orden.clave), dir: props.orden.dir ?? "asc" }
-        : { i: -1, dir: "asc" };
-}
-// el servidor manda: si vuelve con otro orden, el encabezado lo refleja
-watch(() => [props.orden?.clave, props.orden?.dir], () => { if (servidor.value) estado.value = estadoInicial(); });
+        : estadoLocal.value
+);
 
 const valorSelect = computed(() => (estado.value.i >= 0 ? `${estado.value.i}:${estado.value.dir}` : ""));
 const flecha = (i) => (estado.value.i === i ? (estado.value.dir === "asc" ? " ▲" : " ▼") : " ↕");
@@ -130,10 +132,9 @@ const ordenadas = computed(() => {
 function ordenarPor(i, dir) {
     if (servidor.value) {
         props.orden.alCambiar(i >= 0 ? props.columnas[i].clave : null, dir);
-        estado.value = { i, dir };
         return;
     }
-    estado.value = { i, dir };
+    estadoLocal.value = { i, dir };
     anuncio.value = i >= 0 ? `Ordenado por ${props.columnas[i].titulo}, ${textoDireccion(props.columnas[i], dir)}` : "Orden original";
 }
 const alternar = (i) => ordenarPor(i, estado.value.i === i && estado.value.dir === "asc" ? "desc" : "asc");

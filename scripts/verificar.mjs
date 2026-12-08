@@ -285,7 +285,10 @@ try {
     // tabla() solo agrega el menú donde vale la pena ordenar (más de 3 filas,
     // ver componentes.js): se comprueba el contrato en los DOS sentidos, no que
     // esté siempre.
-    const variantes = await p.$eval("section[aria-labelledby=tituloVariantes] .tabla-admin tbody tr", (f) => f.length);
+    // locator().count() y no $eval: $eval pasa UN elemento al callback, asi que
+    // f.length daba undefined y la comprobacion se cumplia sola (lo delato el
+    // mensaje "undefined variantes" en el CI).
+    const variantes = await p.locator("section[aria-labelledby=tituloVariantes] .tabla-admin tbody tr").count();
     const sel = await p.$("section[aria-labelledby=tituloVariantes] select[id^=ordenar]");
     ok(variantes > 3 ? Boolean(sel) : sel === null,
         `las tablas sin paginar tienen menú «Ordenar por» cuando vale la pena (${variantes} variantes)`);

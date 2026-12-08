@@ -136,12 +136,17 @@ const columnas = computed(() =>
     }))
 );
 
+// El orden que se le muestra a la tabla es el APLICADO, no el pedido: se
+// publica recien cuando llegaron las filas nuevas, para que el encabezado
+// (aria-sort) nunca diga un orden que las filas todavia no tienen.
+const ordenAplicado = ref({ clave: estado.orden ?? null, dir: estado.dir ?? "asc" });
 const ordenServidor = computed(() => ({
-    clave: estado.orden ?? null,
-    dir: estado.dir ?? "asc",
-    alCambiar: (clave, dir) => {
+    clave: ordenAplicado.value.clave,
+    dir: ordenAplicado.value.dir,
+    alCambiar: async (clave, dir) => {
         Object.assign(estado, { orden: clave, dir, page: 1 });
-        cargar();
+        await cargar();
+        ordenAplicado.value = { clave, dir };
     },
 }));
 
