@@ -75,7 +75,17 @@
             </Tabla>
         </section>
 
-        <section v-if="elegida" class="card" aria-labelledby="tituloDetalle" id="detalleVariante">
+        <!-- Mientras se pide el kardex solo esta el aviso de carga: el detalle
+             entero (su titulo y sus pestañas) aparece de una vez, no por partes. -->
+        <Cargando v-if="elegida && cargandoDetalle" :texto="`Cargando el kárdex de ${elegida.var_sku}…`" />
+        <Alerta
+            v-else-if="elegida && errorDetalle"
+            tipo="danger"
+            :titulo="`No se pudo cargar el kárdex de ${elegida.var_sku}`"
+            :mensaje="errorDetalle"
+        />
+
+        <section v-else-if="elegida" class="card" aria-labelledby="tituloDetalle" id="detalleVariante">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                     <div>
@@ -90,11 +100,7 @@
                     <button v-if="puede.ajustar" type="button" class="btn btn-primary" @click="abrirAjuste">Registrar ajuste</button>
                 </div>
 
-                <Cargando v-if="cargandoDetalle" :texto="`Cargando el kárdex de ${elegida.var_sku}…`" />
-                <Alerta v-else-if="errorDetalle" tipo="danger" :titulo="`No se pudo cargar el kárdex de ${elegida.var_sku}`" :mensaje="errorDetalle" />
-
                 <Pestanas
-                    v-else
                     :paneles="[
                         { id: 'kardex', titulo: `Kárdex (${kardex.length})` },
                         { id: 'lotes', titulo: `Lotes con saldo (${lotes.length})` },
