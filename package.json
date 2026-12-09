@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test pruebas/",
+    "test": "node --test",
     "verificar": "vite build && node scripts/verificar.mjs",
     "verificar:sin-api": "vite build && node scripts/verificar-sin-api.mjs",
     "auditar:formularios": "node scripts/auditar-formularios.mjs",
