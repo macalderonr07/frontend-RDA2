@@ -1,0 +1,28 @@
+# netlify.toml — publicar el panel en Netlify
+#
+# El despliegue "de verdad" es GitHub Pages (.github/workflows/verificar-y-publicar.yml),
+# que ademas corre las verificaciones ANTES de publicar. Este archivo existe
+# porque el enunciado del RDA 3 nombra Render, Vercel y Netlify: con esto,
+# publicar aqui es conectar el repositorio y definir UNA variable.
+#
+# Pasos en Netlify: "Add new site" > "Import an existing project" > este
+# repositorio > en "Environment variables" agregar ADMIN_API_URL con la URL
+# https de la API de administracion (la misma que esta en la variable del
+# repositorio en GitHub). El comando de abajo hace el resto.
+#
+# Por que el segundo comando: la URL de la API no esta escrita en el codigo. El
+# panel la lee de window.ADMIN_API_URL, que vive en js/config.js; en GitHub
+# Pages ese archivo lo escribe el workflow y aqui lo escribe el build. Sin la
+# variable el panel no falla en silencio: la pantalla de ingreso avisa que falta
+# configurar la API.
+#
+# La cadena va entre comillas simples (cadena literal de TOML) para que no se
+# interpreten las barras invertidas ni las comillas de adentro.
+
+[build]
+  command = 'npm run build && node -e "const u=process.env.ADMIN_API_URL; if(u){require(`fs`).writeFileSync(`dist/js/config.js`,`window.ADMIN_API_URL = ${JSON.stringify(u)};`);console.log(`API configurada:`,u)}else{console.log(`Sin ADMIN_API_URL: el panel avisara que falta configurar la API`)}"'
+  publish = "dist"
+
+# No hace falta regla de redireccion: el router es por HASH (#/productos/12),
+# asi que el servidor solo ve "/" y nunca una ruta interna. Es el motivo por el
+# que el panel se puede publicar en cualquier sitio estatico sin configurarlo.
