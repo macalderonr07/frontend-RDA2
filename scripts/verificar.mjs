@@ -338,6 +338,7 @@ try {
         ["botones", "cada botón con nombre accesible"],
         ["enlaces", "cada enlace con nombre accesible"],
         ["imagenes", "cada imagen con alt"],
+        ["nombreNoIncluye", "el nombre accesible contiene el texto visible (WCAG 2.5.3)"],
     ];
     const CORTA = COMPLETA.filter(([c]) => c === "colgantes" || c === "duplicados");
 
