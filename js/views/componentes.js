@@ -54,48 +54,11 @@ export function alerta(tipo, mensaje, { titulo = null } = {}) {
     );
 }
 
-/** Contenedor de alertas de la vista (se reemplaza en cada mensaje). */
-export function zonaAlertas() {
-    const zona = el("div", { class: "zona-alertas" });
-    return {
-        nodo: zona,
-        exito(mensaje) {
-            montar(zona, alerta("success", mensaje));
-            anunciar(mensaje);
-        },
-        error(error, titulo = "No se pudo completar la acción") {
-            const mensaje = error?.message ?? String(error);
-            montar(zona, alerta("danger", mensaje, { titulo }));
-        },
-        info(mensaje) {
-            montar(zona, alerta("info", mensaje));
-        },
-        limpiar() {
-            montar(zona);
-        },
-    };
-}
-
-export const cargando = (texto = "Cargando…") =>
-    el("div", { class: "d-flex align-items-center gap-2 my-4", role: "status" },
-        el("span", { class: "spinner-border spinner-border-sm", "aria-hidden": "true" }), el("span", {}, texto));
-
 /**
  * Tabla de datos.
  * columnas: [{ titulo, valor: (fila) => texto|Node, numerica?, clave? }]
  * acciones: (fila) => [Node] (botones de la ultima columna)
  */
-/** Parametros de orden para la API (solo si hay uno elegido). */
-export const paramsOrden = (est) => (est.orden ? { orden: est.orden, dir: est.dir ?? "asc" } : {});
-/** `orden` de tabla() para listados paginados: cambia el orden, vuelve a la pagina 1 y recarga. */
-export const ordenServidor = (est, recargar) => ({
-    clave: est.orden ?? null,
-    dir: est.dir ?? "asc",
-    alCambiar: (clave, dir) => {
-        Object.assign(est, { orden: clave, dir, page: 1 });
-        recargar();
-    },
-});
 
 // ---- Ordenamiento de tablas -------------------------------------------------
 // Cada tabla trae un menu "Ordenar por" (un <select> con palabras: "A → Z",
@@ -105,7 +68,7 @@ export const ordenServidor = (est, recargar) => ({
 // tiene todas sus filas y se ordena en el navegador.
 const ES_FECHA = /fecha|emisi|venc|desde|hasta|ingreso|acceso|movimiento|registr|creaci/i;
 const tipoOrden = (c) => c.tipoOrden ?? (c.numerica ? "numero" : ES_FECHA.test(c.titulo) ? "fecha" : "texto");
-const textoDireccion = (c, dir) =>
+export const textoDireccion = (c, dir) =>
     ({ numero: dir === "asc" ? "de menor a mayor" : "de mayor a menor",
        fecha: dir === "asc" ? "más antiguo primero" : "más reciente primero",
        texto: dir === "asc" ? "A → Z" : "Z → A" })[tipoOrden(c)];
@@ -114,7 +77,7 @@ const textoDe = (v) => (v instanceof Node ? v.textContent : Array.isArray(v) ? v
 const numeroDe = (s) => Number(String(s).replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", "."));
 const colador = new Intl.Collator("es", { numeric: true, sensitivity: "base" });
 
-function claveOrden(c, f) {
+export function claveOrden(c, f) {
     const crudo = c.clave !== undefined ? f[c.clave] : undefined;
     if (crudo !== undefined && crudo !== null && typeof crudo !== "object") return crudo;
     const texto = textoDe(c.valor(f)).trim();
@@ -124,7 +87,7 @@ function claveOrden(c, f) {
     }
     return texto === "—" ? null : texto;
 }
-function comparar(a, b) {
+export function comparar(a, b) {
     if (a === null || a === undefined || a === "") return 1; // vacios siempre al final
     if (b === null || b === undefined || b === "") return -1;
     if (typeof a === "number" && typeof b === "number") return a - b;
@@ -316,25 +279,6 @@ export function tabla({ titulo, columnas, filas, acciones = null, vacio = "No ha
                 cuerpo)));
 }
 
-/** Paginacion accesible: nav con aria-label y la pagina actual con aria-current. */
-export function paginacion(meta, alCambiar) {
-    if (!meta || meta.totalPages <= 1) {
-        return meta ? el("p", { class: "text-body-secondary small" }, `${meta.totalItems} registro${meta.totalItems === 1 ? "" : "s"}`) : null;
-    }
-    const boton = (texto, pagina, deshabilitado, etiqueta) =>
-        el("li", { class: `page-item${deshabilitado ? " disabled" : ""}` },
-            el("button", { class: "page-link", type: "button", disabled: deshabilitado, "aria-label": etiqueta, onclick: () => alCambiar(pagina) }, texto));
-    return el(
-        "nav",
-        { "aria-label": "Páginas", class: "d-flex flex-wrap align-items-center gap-3" },
-        el("ul", { class: "pagination mb-0" },
-            boton("Anterior", meta.page - 1, meta.page <= 1, "Página anterior"),
-            el("li", { class: "page-item active", "aria-current": "page" }, el("span", { class: "page-link" }, `${meta.page} de ${meta.totalPages}`)),
-            boton("Siguiente", meta.page + 1, meta.page >= meta.totalPages, "Página siguiente")),
-        el("p", { class: "text-body-secondary small mb-0" }, `${meta.totalItems} registros`)
-    );
-}
-
 /**
  * Campo de formulario con etiqueta, ayuda y espacio de error enlazados.
  * def: { nombre, etiqueta, tipo, requerido, ayuda, opciones:[{valor, etiqueta}], valor, max, deshabilitado, paso, minimo }
@@ -453,59 +397,6 @@ export function envolverOrdenable(tablaEl, atributosRegion) {
     return el("div", {}, ordenarTablaDom(tablaEl), el("div", { class: "table-responsive", tabindex: "0", role: "region", ...atributosRegion }, tablaEl));
 }
 
-/**
- * Pestanas accesibles (patron ARIA "tabs"): agrupan la informacion de una ficha
- * para no mostrarlo todo a la vez (divulgacion progresiva). Flechas izquierda y
- * derecha, Inicio y Fin mueven entre pestanas; solo la activa esta en el orden
- * de Tab (tabindex movil). paneles: [{ id, titulo, contenido: () => Node }]
- * El contenido se construye al abrir la pestana (no se piden datos de mas).
- */
-export function pestanas(paneles, { activa = null, alCambiar = null, etiqueta = "Secciones" } = {}) {
-    const base = nuevoId("pestana");
-    let actual = paneles.some((p) => p.id === activa) ? activa : paneles[0].id;
-    const botones = new Map();
-    const zonas = new Map();
-    const lista = el("div", { class: "nav nav-tabs mb-3", role: "tablist", "aria-label": etiqueta });
-    for (const p of paneles) {
-        const boton = el("button", {
-            type: "button", class: "nav-link", role: "tab", id: `${base}-${p.id}-tab`,
-            "aria-controls": `${base}-${p.id}`,
-        }, p.titulo);
-        boton.addEventListener("click", () => abrir(p.id, true));
-        boton.addEventListener("keydown", (e) => {
-            const i = paneles.findIndex((x) => x.id === p.id);
-            const destino = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: paneles.length - 1 }[e.key];
-            if (destino === undefined) return;
-            e.preventDefault();
-            const id = paneles[(destino + paneles.length) % paneles.length].id;
-            abrir(id, true);
-            botones.get(id).focus();
-        });
-        botones.set(p.id, boton);
-        zonas.set(p.id, el("div", { role: "tabpanel", id: `${base}-${p.id}`, "aria-labelledby": `${base}-${p.id}-tab`, tabindex: "0", hidden: true }));
-        lista.append(boton);
-    }
-    function abrir(id, avisar = false) {
-        actual = id;
-        for (const p of paneles) {
-            const sel = p.id === id;
-            const b = botones.get(p.id);
-            b.classList.toggle("active", sel);
-            b.setAttribute("aria-selected", String(sel));
-            b.tabIndex = sel ? 0 : -1;
-            const z = zonas.get(p.id);
-            z.hidden = !sel;
-            if (sel && !z.dataset.listo) {
-                montar(z, p.contenido());
-                z.dataset.listo = "1";
-            }
-        }
-        if (avisar) alCambiar?.(id);
-    }
-    abrir(actual);
-    return el("div", { class: "pestanas" }, lista, ...zonas.values());
-}
-
 /** Manejador de "input" con espera (debounce): busca cuando se deja de escribir. */
 export function alEscribir(fn, ms = 400) {
     let espera = null;
@@ -513,20 +404,4 @@ export function alEscribir(fn, ms = 400) {
         clearTimeout(espera);
         espera = setTimeout(() => fn(e), ms);
     };
-}
-
-/**
- * Re-pintar una lista con filtros instantaneos no debe sacar al usuario del
- * buscador mientras escribe: se devuelve el foco (y el cursor) al mismo campo.
- */
-export function conservandoFoco(contenedor, pintar) {
-    const activo = document.activeElement;
-    const nombre = activo?.name && activo.closest("form[role=search]") ? activo.name : null;
-    const cursor = nombre && typeof activo.selectionStart === "number" ? activo.selectionStart : null;
-    pintar();
-    if (!nombre) return;
-    const nuevo = contenedor.querySelector(`form[role=search] [name="${nombre}"]`);
-    if (!nuevo) return;
-    nuevo.focus({ preventScroll: true });
-    if (cursor !== null && typeof nuevo.setSelectionRange === "function") nuevo.setSelectionRange(cursor, cursor);
 }

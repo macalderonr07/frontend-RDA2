@@ -545,9 +545,6 @@ th[aria-sort="descending"] .btn-orden {
 .grilla-widgets > * {
   min-width: 0;
 }
-.widget-completo {
-  grid-column: 1 / -1;
-}
 .grilla-reportes {
   list-style: none;
   padding: 0;

@@ -8,18 +8,43 @@ import { anunciar, el, montar } from "./core/dom.js";
 import { antes, iniciarRouter, navegar, noEncontrada, resolver, ruta, rutaActual } from "./core/router.js";
 import { sesion } from "./core/sesion.js";
 import { cargarPatrones, patron } from "./core/validacion.js";
-import * as compras from "./controllers/compras.controller.js";
-import * as inventario from "./controllers/inventario.controller.js";
-import * as productos from "./controllers/productos.controller.js";
-import * as recursos from "./controllers/recurso.controller.js";
-import * as reportes from "./controllers/reportes.controller.js";
-import * as seguridad from "./controllers/seguridad.controller.js";
-import { tablero } from "./controllers/tablero.controller.js";
-import * as ventas from "./controllers/ventas.controller.js";
-import * as cotizaciones from "./controllers/cotizaciones.controller.js";
+import Cobros from "./vue/pantallas/Cobros.vue";
+import Combos from "./vue/pantallas/Combos.vue";
+import Compra from "./vue/pantallas/Compra.vue";
+import CompraNueva from "./vue/pantallas/CompraNueva.vue";
+import Compras from "./vue/pantallas/Compras.vue";
+import Comprobantes from "./vue/pantallas/Comprobantes.vue";
+import Cotizacion from "./vue/pantallas/Cotizacion.vue";
+import Cotizaciones from "./vue/pantallas/Cotizaciones.vue";
+import Inventario from "./vue/pantallas/Inventario.vue";
+import MiCuenta from "./vue/pantallas/MiCuenta.vue";
+import InventarioProducto from "./vue/pantallas/InventarioProducto.vue";
+import InventarioVariante from "./vue/pantallas/InventarioVariante.vue";
+import Ofertas from "./vue/pantallas/Ofertas.vue";
+import Pedido from "./vue/pantallas/Pedido.vue";
+import Producto from "./vue/pantallas/Producto.vue";
+import ProductoNuevo from "./vue/pantallas/ProductoNuevo.vue";
+import Productos from "./vue/pantallas/Productos.vue";
+import RecursoFormulario from "./vue/pantallas/RecursoFormulario.vue";
+import Roles from "./vue/pantallas/Roles.vue";
+import Usuarios from "./vue/pantallas/Usuarios.vue";
+import VentaNueva from "./vue/pantallas/VentaNueva.vue";
+import Ventas from "./vue/pantallas/Ventas.vue";
+import Reporte from "./vue/pantallas/Reporte.vue";
+import Reportes from "./vue/pantallas/Reportes.vue";
+import ReportesCategoria from "./vue/pantallas/ReportesCategoria.vue";
+import RecursoLista from "./vue/pantallas/RecursoLista.vue";
+import { fijarMeta } from "./vue/recursos.js";
+import Tablero from "./vue/pantallas/Tablero.vue";
+import MenuLateral from "./vue/componentes/MenuLateral.vue";
+import MenuUsuario from "./vue/componentes/MenuUsuario.vue";
+import Login from "./vue/pantallas/Login.vue";
+import NoEncontrada from "./vue/pantallas/NoEncontrada.vue";
+import { desmontarVue, montarAparte, montarVue } from "./vue/montar.js";
 import { AuthModelo } from "./models/auth.model.js";
-import { alerta, encabezado } from "./views/componentes.js";
-import { marcarMenu, vistaLogin, vistaMenu, vistaUsuario } from "./views/layout.view.js";
+// rutaVista: el ref que lee el menu lateral (el router ya exporta una
+// funcion rutaActual(), de ahi el otro nombre)
+import { rutaActual as rutaVista } from "./vue/layout.js";
 
 const app = document.getElementById("app");
 const contenido = document.getElementById("contenido");
@@ -118,32 +143,36 @@ function menuDelUsuario(meta) {
     ];
 }
 
+let desmontarMarco = [];
+
 function mostrarMarco(meta) {
     app.classList.add("con-menu");
     menu.hidden = false;
     botonMenu.hidden = false;
-    montar(contenidoMenu, vistaMenu(menuDelUsuario(meta)));
-    marcarMenu(contenidoMenu, rutaActual()); // abre la seccion de la pagina actual
-    montar(zonaUsuario, vistaUsuario(sesion.usuario, {
-        alSalir: () => {
-            sesion.cerrar({ motivo: "Cerraste la sesión." });
-        },
-    }));
+    rutaVista.value = rutaActual(); // el menu abre la seccion de la pagina actual
+    desmontarMarco.forEach((f) => f());
+    desmontarMarco = [
+        montarAparte(contenidoMenu, MenuLateral, { grupos: menuDelUsuario(meta) }),
+        montarAparte(zonaUsuario, MenuUsuario, {
+            usuario: sesion.usuario,
+            onSalir: () => sesion.cerrar({ motivo: "Cerraste la sesión." }),
+        }),
+    ];
 }
 
 function ocultarMarco() {
     app.classList.remove("con-menu");
     menu.hidden = true;
     botonMenu.hidden = true;
-    montar(zonaUsuario);
-    montar(contenidoMenu);
+    desmontarMarco.forEach((f) => f());
+    desmontarMarco = [];
 }
 
 // En pantallas chicas el menu es un offcanvas: al elegir una seccion se cierra
 contenidoMenu.addEventListener("click", (e) => {
     if (e.target.closest("a") && window.bootstrap) window.bootstrap.Offcanvas.getInstance(menu)?.hide();
 });
-window.addEventListener("admin:ruta", (e) => marcarMenu(contenidoMenu, e.detail));
+window.addEventListener("admin:ruta", (e) => (rutaVista.value = e.detail));
 
 // ---------------------------------------------------------------- Sesion
 let listo = false;
@@ -152,7 +181,7 @@ async function cargarSesion() {
     const [perfil, meta] = await Promise.all([AuthModelo.perfil(), AuthModelo.meta()]);
     sesion.usuario = perfil;
     cargarPatrones(meta.patrones);
-    recursos.fijarMeta(meta);
+    fijarMeta(meta);
     mostrarMarco(meta);
     listo = true;
 }
@@ -161,7 +190,7 @@ function mostrarIngreso() {
     ocultarMarco();
     listo = false;
     document.title = "Ingresar — Administración Comercial Elite";
-    montar(contenido, vistaLogin({
+    montarVue(Login, {
         motivo: sesion.motivoCierre,
         patronCorreo: patron("correo") ?? { regex: /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/u, mensaje: "nombre@dominio.ec" },
         alIngresar: async (correo, clave) => {
@@ -172,7 +201,7 @@ function mostrarIngreso() {
             if (rutaActual() === "/ingresar") navegar("/");
             else await resolver();
         },
-    }));
+    });
     window.requestAnimationFrame(() => document.getElementById("tituloVista")?.focus());
 }
 
@@ -183,6 +212,10 @@ window.addEventListener("admin:sesion-cerrada", () => {
 
 // Toda ruta exige sesion
 antes(async () => {
+    // Mientras conviven las dos formas: si la pantalla anterior era Vue hay que
+    // desmontarla antes de que otra pinte con montar(), o Vue sigue creyendo
+    // que sus nodos estan en el documento.
+    desmontarVue();
     if (!sesion.token) {
         mostrarIngreso();
         return false;
@@ -199,41 +232,37 @@ antes(async () => {
 });
 
 // ---------------------------------------------------------------- Rutas
-ruta("/", tablero);
-ruta("/mi-cuenta", seguridad.miCuenta);
+ruta("/", () => montarVue(Tablero));
+ruta("/mi-cuenta", () => montarVue(MiCuenta));
 ruta("/mi-clave", () => navegar("/mi-cuenta"));
-ruta("/r/:recurso", recursos.lista);
-ruta("/r/:recurso/:id", recursos.formulario);
-ruta("/productos", productos.lista);
-ruta("/productos/nuevo", productos.nuevo);
-ruta("/productos/:id", productos.detalle);
-ruta("/ofertas", productos.ofertas);
-ruta("/combos", productos.combos);
-ruta("/inventario", inventario.stock);
-ruta("/inventario/producto/:id", inventario.producto);
-ruta("/inventario/:idVariante", inventario.variante);
-ruta("/compras", compras.ordenes);
-ruta("/compras/nueva", compras.nueva);
-ruta("/compras/comprobantes", compras.comprobantes);
-ruta("/compras/:id", compras.orden);
-ruta("/ventas", ventas.pedidos);
-ruta("/ventas/nueva", ventas.nueva);
-ruta("/ventas/cotizaciones", cotizaciones.lista);
-ruta("/ventas/cotizaciones/:id", cotizaciones.ficha);
-ruta("/ventas/realizadas", ventas.realizadas);
-ruta("/ventas/cobros", ventas.cobros);
+ruta("/r/:recurso", ({ recurso, consulta }) => montarVue(RecursoLista, { ruta: recurso, consulta }));
+ruta("/r/:recurso/:id", ({ recurso, id }) => montarVue(RecursoFormulario, { ruta: recurso, id }));
+ruta("/productos", () => montarVue(Productos));
+ruta("/productos/nuevo", () => montarVue(ProductoNuevo));
+ruta("/productos/:id", ({ id }) => montarVue(Producto, { id }));
+ruta("/ofertas", () => montarVue(Ofertas));
+ruta("/combos", () => montarVue(Combos));
+ruta("/inventario", ({ consulta }) => montarVue(Inventario, { consulta }));
+ruta("/inventario/producto/:id", ({ id, consulta }) => montarVue(InventarioProducto, { id, consulta }));
+ruta("/inventario/:idVariante", ({ idVariante }) => montarVue(InventarioVariante, { idVariante }));
+ruta("/compras", () => montarVue(Compras));
+ruta("/compras/nueva", () => montarVue(CompraNueva));
+ruta("/compras/comprobantes", () => montarVue(Comprobantes));
+ruta("/compras/:id", ({ id }) => montarVue(Compra, { id }));
+ruta("/ventas", ({ consulta }) => montarVue(Ventas, { grupo: "pedidos", consulta }));
+ruta("/ventas/nueva", () => montarVue(VentaNueva));
+ruta("/ventas/cotizaciones", () => montarVue(Cotizaciones));
+ruta("/ventas/cotizaciones/:id", ({ id }) => montarVue(Cotizacion, { id }));
+ruta("/ventas/realizadas", ({ consulta }) => montarVue(Ventas, { grupo: "ventas", consulta }));
+ruta("/ventas/cobros", () => montarVue(Cobros));
 // antes de "/ventas/:id": si no, "/ventas/7/editar" no coincidiria con nada
-ruta("/ventas/:id/editar", ventas.editar);
-ruta("/ventas/:id", ventas.pedido);
-ruta("/usuarios", seguridad.usuarios);
-ruta("/roles", seguridad.roles);
-ruta("/reportes", reportes.lista);
-ruta("/reportes/categoria/:categoria", reportes.categoria);
-ruta("/reportes/:nombre", reportes.reporte);
-noEncontrada(({ ruta: r }) => {
-    montar(contenido, encabezado({ titulo: "Página no encontrada" }),
-        alerta("warning", `No existe la sección “${r}”.`),
-        el("a", { href: "#/", class: "btn btn-primary" }, "Ir al inicio"));
-});
+ruta("/ventas/:id/editar", ({ id }) => montarVue(VentaNueva, { id }));
+ruta("/ventas/:id", ({ id }) => montarVue(Pedido, { id }));
+ruta("/usuarios", () => montarVue(Usuarios));
+ruta("/roles", () => montarVue(Roles));
+ruta("/reportes", ({ consulta }) => montarVue(Reportes, { consulta }));
+ruta("/reportes/categoria/:categoria", ({ categoria, consulta }) => montarVue(ReportesCategoria, { categoria, consulta }));
+ruta("/reportes/:nombre", ({ nombre, consulta }) => montarVue(Reporte, { nombre, consulta }));
+noEncontrada(({ ruta: r }) => montarVue(NoEncontrada, { ruta: r }));
 
 iniciarRouter();
