@@ -121,7 +121,6 @@ async function irAPagina(n) {
  */
 async function pagar(c) {
     const hechos = await CompraModelo.pagosComprobante(c.id).catch(() => []);
-    let d;
     const { form } = formulario({
         campos: [
             { nombre: "idMetodoPago", etiqueta: "Forma de pago", tipo: "seleccion", requerido: true, opciones: metodos.value },
@@ -144,7 +143,7 @@ async function pagar(c) {
             el("ul", { class: "small mb-0" }, hechos.map((x) =>
                 el("li", {}, `${formato.fecha(x.fecha)} · ${x.metodo} · ${formato.dinero(x.monto)}${x.referencia ? ` · ${x.referencia}` : ""}`))))
         : null;
-    d = dialogo({
+    const d = dialogo({
         titulo: `Pagar ${c.numero} — ${c.proveedor}`,
         contenido: [
             el("p", { class: "text-body-secondary" }, `Total ${formato.dinero(c.total)} · pagado ${formato.dinero(c.pagado)} · saldo ${formato.dinero(c.saldo)}.`),
@@ -157,7 +156,6 @@ async function pagar(c) {
 }
 
 function nuevo() {
-    let d;
     const { form } = formulario({
         campos: [
             { nombre: "idProveedor", etiqueta: "Proveedor", tipo: "seleccion", requerido: true, opciones: proveedores.value },
@@ -217,7 +215,7 @@ function nuevo() {
         }
     });
 
-    d = dialogo({ titulo: "Registrar factura de proveedor", contenido: form, grande: true });
+    const d = dialogo({ titulo: "Registrar factura de proveedor", contenido: form, grande: true });
     d.abrir();
 }
 

@@ -16,7 +16,6 @@ import { formulario } from "../views/formulario.js";
  * misma forma que usa el CRUD generico). Resuelve cuando se guarda bien.
  */
 export function dialogoFormulario({ titulo, campos, valores = {}, textoEnviar, alEnviar, ayuda = null }) {
-    let d;
     const { form } = formulario({
         campos,
         valores,
@@ -27,7 +26,7 @@ export function dialogoFormulario({ titulo, campos, valores = {}, textoEnviar, a
             d.cerrar();
         },
     });
-    d = dialogo({ titulo, contenido: [ayuda ? el("p", { class: "text-body-secondary" }, ayuda) : null, form] });
+    const d = dialogo({ titulo, contenido: [ayuda ? el("p", { class: "text-body-secondary" }, ayuda) : null, form] });
     d.abrir();
     return d;
 }

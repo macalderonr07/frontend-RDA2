@@ -3,7 +3,7 @@
 // foco al navegar), alertas, tabla de datos con <caption> y <th scope>,
 // paginacion, campos de formulario con etiqueta/ayuda/error enlazados y
 // dialogo de confirmacion (modal de Bootstrap: atrapa el foco y cierra con Esc).
-import { anunciar, el, montar, nuevoId } from "../core/dom.js";
+import { el, montar, nuevoId } from "../core/dom.js";
 
 /** Titulo de la vista + descripcion + acciones. Mueve el foco al titulo. */
 export function encabezado({ titulo, descripcion = null, acciones = [], miga = [] }) {

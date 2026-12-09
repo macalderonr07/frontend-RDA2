@@ -267,7 +267,7 @@ try {
     const p = await nuevaPagina();
     await p.goto(`${BASE}#/`);
     await p.waitForSelector("form input[type=email]");
-    let v = await axe(p);
+    const v = await axe(p);
     ok(v.length === 0, "pantalla de ingreso sin violaciones WCAG 2.2 AA", v.join(" | "));
     // La vista mueve el foco a su titulo; el orden de tabulacion del documento
     // debe empezar por el enlace de salto
@@ -640,7 +640,7 @@ try {
 
     await p.click("form.card button[type=submit]");
     await p.waitForFunction(() => /^Pedido #\d+/.test(document.getElementById("tituloVista")?.textContent ?? ""), null, { timeout: 20000 })
-        .catch(async (e) => { throw new Error(`no se registró la venta: ${(await p.textContent("form.card")).slice(0, 400)}`); });
+        .catch(async () => { throw new Error(`no se registró la venta: ${(await p.textContent("form.card")).slice(0, 400)}`); });
     ok(true, "venta registrada: " + (await p.textContent("#tituloVista")));
 
     // el pedido de prueba con bandas se cancela: libera las bandas (si no, cada corrida las agota)

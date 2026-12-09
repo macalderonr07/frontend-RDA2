@@ -70,7 +70,6 @@ export function usarAccionesUsuario({ roles, recargar }) {
                       campo({ nombre: "clave", etiqueta: "Clave inicial", requerido: true, ayuda: "10+ caracteres con mayúscula, minúscula y número. Compártela por un canal seguro." }),
                   ];
 
-            let d;
             const form = el("form", { novalidate: true }, resumen, notaObligatorios(), campos, grupo.fieldset,
                 el("div", { class: "d-flex gap-2" },
                     el("button", { type: "submit", class: "btn btn-primary" }, u ? "Guardar" : "Crear usuario"),
@@ -154,13 +153,12 @@ export function usarAccionesUsuario({ roles, recargar }) {
                 }
             });
 
-            d = dialogo({ titulo: u ? `Editar ${u.correo}` : "Nuevo usuario", contenido: form, grande: !u });
+            const d = dialogo({ titulo: u ? `Editar ${u.correo}` : "Nuevo usuario", contenido: form, grande: !u });
             d.abrir();
         },
 
         restablecer(u) {
             const resumen = resumenErrores();
-            let d;
             const form = el("form", { novalidate: true }, resumen,
                 campo({ nombre: "clave", etiqueta: "Clave nueva", requerido: true, ayuda: "10+ caracteres con mayúscula, minúscula y número." }),
                 el("div", { class: "d-flex gap-2" },
@@ -180,7 +178,7 @@ export function usarAccionesUsuario({ roles, recargar }) {
                     aplicarErroresApi(form, resumen, error);
                 }
             });
-            d = dialogo({ titulo: `Restablecer la clave de ${u.correo}`, contenido: form });
+            const d = dialogo({ titulo: `Restablecer la clave de ${u.correo}`, contenido: form });
             d.abrir();
         },
     };
@@ -221,7 +219,6 @@ export function usarAccionesRol({ recargar, avisar }) {
                     }))),
                 el("div", { id: idError, class: "invalid-feedback d-block", "aria-live": "polite" }));
 
-            let d;
             const form = el("form", { novalidate: true }, resumen, notaObligatorios(),
                 campo({
                     nombre: "nombre", etiqueta: "Nombre del rol", requerido: true, max: 60, valor: r?.nombre ?? "",
@@ -257,7 +254,7 @@ export function usarAccionesRol({ recargar, avisar }) {
                 }
             });
 
-            d = dialogo({ titulo: r ? `Permisos del rol ${r.nombre}` : "Nuevo rol", contenido: form, grande: true });
+            const d = dialogo({ titulo: r ? `Permisos del rol ${r.nombre}` : "Nuevo rol", contenido: form, grande: true });
             d.abrir();
         },
 

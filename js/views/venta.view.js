@@ -312,7 +312,6 @@ export function dialogoProducto({ p, alAgregar }) {
     const atributos = p.atributos.filter((a) => a.valores.length > 1);
     // el primer atributo con varios valores (casi siempre Color) se elige arriba;
     // el resto (Talla) va en filas, para vender varias tallas de una vez
-    const esBandaPre = (f) => /banda/i.test(f.descripcion);
     const hayBandas = p.ventaPorPieza && !p.cortesEstandar && p.variantes.some((v) => v.piezas.length > 0);
     // con UN solo atributo variable (solo tallas), todas sus variantes van en filas;
     // en el cuero por bandas se elige el color arriba y se listan sus bandas
@@ -458,7 +457,6 @@ export function dialogoProducto({ p, alAgregar }) {
             })));
     }
 
-    let d;
     const form = el("form", { novalidate: true },
         resumen,
         el("p", { class: "text-body-secondary" }, [p.codigo, p.categoria, p.unidad ? `inventario en ${p.unidad.toLowerCase()}` : null].filter(Boolean).join(" · ")),
@@ -501,6 +499,6 @@ export function dialogoProducto({ p, alAgregar }) {
     });
 
     pintar();
-    d = dialogo({ titulo: `Agregar ${p.nombre}`, contenido: form, grande: true });
+    const d = dialogo({ titulo: `Agregar ${p.nombre}`, contenido: form, grande: true });
     return d;
 }

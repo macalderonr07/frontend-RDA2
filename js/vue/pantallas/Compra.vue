@@ -211,7 +211,6 @@ function recibir() {
         })
     );
 
-    let d;
     const bandas = new Map(); // id de linea -> medidas() de sus bandas
     const { form, reglas } = formulario({
         campos,
@@ -262,7 +261,7 @@ function recibir() {
         );
     }
 
-    d = dialogo({
+    const d = dialogo({
         titulo: `Recepción de la OC-${oc.value.idOrdenCompra}`,
         contenido: [
             el(

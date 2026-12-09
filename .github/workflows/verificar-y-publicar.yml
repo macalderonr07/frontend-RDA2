@@ -46,6 +46,12 @@ jobs:
       - name: Instalar dependencias (Playwright y axe-core)
         run: npm ci --no-fund
 
+      - name: Análisis estático (ESLint)
+        run: npm run lint
+
+      - name: Pruebas unitarias (node:test)
+        run: npm test
+
       - name: Construir el panel (Vite)
         run: npm run build
 
