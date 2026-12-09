@@ -231,7 +231,7 @@ const desbordes = (p) => p.evaluate(() => {
         .filter(({ e, c }) => c.width > 0 && c.right > window.innerWidth + 1 && !recortado(e))
         .slice(0, 6)
         .map(({ e, c }) => {
-            const clases = typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/s+/).slice(0, 2).join(".")}` : "";
+            const clases = typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/\s+/).slice(0, 2).join(".")}` : "";
             return `desborde ${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${clases} llega a ${Math.round(c.right)}px`;
         });
 });
