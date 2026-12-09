@@ -187,11 +187,30 @@ function auditarPantalla(pagina) {
         for (const e of document.querySelectorAll("[id]")) cuenta.set(e.id, (cuenta.get(e.id) ?? 0) + 1);
         const duplicados = [...cuenta].filter(([, n]) => n > 1).map(([id, n]) => id + " x" + n);
 
+        // WCAG 2.5.3 (Label in Name): si un control tiene aria-label Y texto
+        // visible, el nombre accesible tiene que CONTENER ese texto. Quien usa
+        // control por voz dice «pulsa Editar permisos»: si el aria-label dice
+        // «Editar el rol Administrador», no coincide y el boton es inalcanzable.
+        // El texto de un .visually-hidden no cuenta: no se ve, asi que nadie lo
+        // dice en voz alta (por eso se descuenta antes de comparar).
+        const visible = (e) => {
+            const copia = e.cloneNode(true);
+            for (const oculto of copia.querySelectorAll(".visually-hidden, [aria-hidden=true]")) oculto.remove();
+            return texto(copia).toLowerCase();
+        };
+        const nombreNoIncluye = [...vista.querySelectorAll("button[aria-label], a[aria-label]")]
+            .filter((e) => !e.closest("[hidden]"))
+            .filter((e) => {
+                const v = visible(e);
+                return v.length > 0 && !e.getAttribute("aria-label").toLowerCase().includes(v);
+            })
+            .map((e) => `«${visible(e)}» no está en su aria-label «${e.getAttribute("aria-label")}»`);
+
         const botones = [...vista.querySelectorAll("button")].filter((b) => !b.closest("[hidden]") && !conNombre(b)).map((b) => donde(b) + " sin nombre");
         const enlaces = [...vista.querySelectorAll("a[href]")].filter((a) => !a.closest("[hidden]") && !conNombre(a)).map((a) => donde(a) + " sin nombre");
         const imagenes = [...vista.querySelectorAll("img")].filter((i) => i.getAttribute("alt") === null).map((i) => String(i.src).slice(-40) + " sin alt");
 
-        return { h1, saltos, sinNombre, sinCaption, sinScope, sinFilaTh, sinEtiqueta, colgantes, duplicados, botones, enlaces, imagenes };
+        return { h1, saltos, sinNombre, sinCaption, sinScope, sinFilaTh, sinEtiqueta, colgantes, duplicados, botones, enlaces, imagenes, nombreNoIncluye };
     });
 }
 
@@ -319,6 +338,7 @@ try {
         ["botones", "cada botón con nombre accesible"],
         ["enlaces", "cada enlace con nombre accesible"],
         ["imagenes", "cada imagen con alt"],
+        ["nombreNoIncluye", "el nombre accesible contiene el texto visible (WCAG 2.5.3)"],
     ];
     const CORTA = COMPLETA.filter(([c]) => c === "colgantes" || c === "duplicados");
 
@@ -937,7 +957,7 @@ try {
     await p.click(".modal.show .btn-danger");
     await p.waitForFunction(() => /eliminado/.test(document.querySelector(".zona-alertas")?.textContent ?? ""), null, { timeout: 15000 });
     ok(true, "rol sin usuarios eliminado");
-    await p.click("button[aria-label='Editar el rol Administrador'], button[aria-label^='Editar el rol Admin']");
+    await p.locator("button[aria-label*='rol Administrador']").first().click();
     await p.waitForSelector(".modal.show input[name=permisos]");
     ok(await p.$eval(".modal.show input[value=USUARIO_GESTIONAR]", (i) => i.disabled && i.checked), "ADMIN conserva siempre el permiso de gestionar usuarios");
     await p.click(".modal.show button:text('Cancelar')");
