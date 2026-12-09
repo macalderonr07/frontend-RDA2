@@ -41,10 +41,13 @@
                     </ul>
                     <p v-if="r.protegido" class="small text-body-secondary mb-0">Rol técnico de la base: no se modifica.</p>
                     <div v-else-if="puedeEditar" class="d-flex flex-wrap gap-2">
+                        <!-- El nombre accesible CONTIENE el texto visible (WCAG 2.5.3):
+                             quien usa control por voz dice «pulsa Editar permisos» y tiene
+                             que coincidir. Con «Editar el rol X» no coincidía. -->
                         <button
                             type="button"
                             class="btn btn-sm btn-outline-primary"
-                            :aria-label="`Editar el rol ${r.nombre}`"
+                            :aria-label="`Editar permisos del rol ${r.nombre}`"
                             @click="acciones.editar(r, todos)"
                         >Editar permisos</button>
                         <button
