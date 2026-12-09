@@ -151,9 +151,15 @@ function auditarPantalla(pagina) {
             .flatMap((t) => [...t.querySelectorAll("thead th")])
             .filter((th) => th.getAttribute("scope") !== "col")
             .map((th) => "«" + texto(th).slice(0, 30) + "» sin scope=col");
+        // Solo se exige en tablas de DATOS. Una rejilla de formulario (las
+        // lineas de una orden, las formas de venta del asistente) no tiene
+        // encabezado de fila: la fila no existe hasta que se la escribe, y cada
+        // campo ya lleva su etiqueta diciendo de que fila es ("Contenido de la
+        // forma de venta 2"). Exigirle un th seria pedir un encabezado vacio.
         const sinFilaTh = tablas
             .flatMap((t) => [...(t.tBodies[0]?.rows ?? [])])
             .filter((tr) => tr.cells.length > 1 && tr.cells[0].tagName !== "TH")
+            .filter((tr) => !tr.querySelector("input, select, textarea"))
             .slice(0, 3)
             .map((tr) => "fila que empieza con td: «" + texto(tr.cells[0]).slice(0, 30) + "»");
 
