@@ -88,6 +88,107 @@ async function axe(pagina) {
     });
 }
 
+/**
+ * Auditoria ESTRUCTURAL de una pantalla. Comprueba, por separado, lo que axe no
+ * siempre ve y lo que una migracion puede romper sin que se note:
+ *
+ *  - un solo h1, y que sea el titulo de la vista;
+ *  - cada seccion de la vista con nombre accesible;
+ *  - jerarquia de encabezados sin saltos (de h1 a h3 deja huecos al navegar por
+ *    encabezados, que es como se recorre una pagina con lector de pantalla);
+ *  - cada tabla con caption y encabezados de columna con scope;
+ *  - la primera celda de cada fila como th[scope=row]: si no, un lector lee
+ *    "0,00" sin decir de que;
+ *  - cada control de formulario con etiqueta accesible;
+ *  - NINGUNA referencia ARIA colgante: aria-labelledby/describedby/controls
+ *    apuntando a un id que no existe. Es el error tipico de pintar por partes
+ *    —el atributo apunta a algo que todavia no se dibujo y el elemento queda
+ *    sin nombre—, justo el que aparecio en la ficha de inventario;
+ *  - sin ids duplicados: con varias raices Vue en la misma pagina es posible;
+ *  - botones, enlaces e imagenes con nombre accesible o alt.
+ *
+ * Devuelve un objeto de listas: cada lista vacia es una comprobacion que pasa.
+ */
+function auditarPantalla(pagina) {
+    return pagina.evaluate(() => {
+        const vista = document.getElementById("contenido");
+        const texto = (e) => (e?.textContent ?? "").replace(/\s+/g, " ").trim();
+        const donde = (e) => {
+            const clase = typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\s+/)[0] : "";
+            return e.tagName.toLowerCase() + (e.id ? "#" + e.id : clase);
+        };
+        const idsDe = (v) => (v ?? "").split(/\s+/).filter(Boolean);
+        /** Nombre accesible, en la version corta que alcanza para auditar. */
+        const conNombre = (e) => {
+            if (e.getAttribute("aria-label")?.trim()) return true;
+            for (const id of idsDe(e.getAttribute("aria-labelledby"))) if (texto(document.getElementById(id))) return true;
+            if (texto(e)) return true;
+            if (e.querySelector("img[alt]:not([alt=''])")) return true;
+            return Boolean(e.getAttribute("title")?.trim());
+        };
+
+        const encabezados = [...vista.querySelectorAll("h1, h2, h3, h4, h5, h6")];
+        const unicos = encabezados.filter((e) => e.tagName === "H1");
+        const h1 = [];
+        if (unicos.length !== 1) h1.push(unicos.length + " elementos h1 en la vista");
+        else if (unicos[0].id !== "tituloVista") h1.push("el h1 no es #tituloVista sino " + donde(unicos[0]));
+
+        const saltos = [];
+        let previo = 1;
+        for (const e of encabezados) {
+            const nivel = Number(e.tagName[1]);
+            if (nivel > previo + 1) saltos.push("de h" + previo + " a h" + nivel + " en «" + texto(e).slice(0, 40) + "»");
+            previo = nivel;
+        }
+
+        const sinNombre = [...vista.querySelectorAll("section")]
+            .filter((e) => !e.getAttribute("aria-labelledby") && !e.getAttribute("aria-label") && !e.classList.contains("login"))
+            .map((e) => donde(e) + " sin aria-labelledby");
+
+        const tablas = [...vista.querySelectorAll("table")];
+        const sinCaption = tablas.filter((t) => !texto(t.querySelector("caption"))).map((t) => donde(t) + " sin caption");
+        const sinScope = tablas
+            .flatMap((t) => [...t.querySelectorAll("thead th")])
+            .filter((th) => th.getAttribute("scope") !== "col")
+            .map((th) => "«" + texto(th).slice(0, 30) + "» sin scope=col");
+        const sinFilaTh = tablas
+            .flatMap((t) => [...(t.tBodies[0]?.rows ?? [])])
+            .filter((tr) => tr.cells.length > 1 && tr.cells[0].tagName !== "TH")
+            .slice(0, 3)
+            .map((tr) => "fila que empieza con td: «" + texto(tr.cells[0]).slice(0, 30) + "»");
+
+        const sinEtiqueta = [...vista.querySelectorAll("input, select, textarea")]
+            .filter((c) => c.type !== "hidden" && !c.closest("[hidden]"))
+            .filter((c) => {
+                if (c.getAttribute("aria-label")?.trim()) return false;
+                for (const id of idsDe(c.getAttribute("aria-labelledby"))) if (texto(document.getElementById(id))) return false;
+                if (c.id && texto(document.querySelector('label[for="' + c.id + '"]'))) return false;
+                if (c.closest("label")) return false;
+                return Boolean(!c.getAttribute("title")?.trim());
+            })
+            .map((c) => donde(c) + (c.name ? " [name=" + c.name + "]" : "") + " sin etiqueta");
+
+        const colgantes = [];
+        for (const atributo of ["aria-labelledby", "aria-describedby", "aria-controls", "aria-owns"]) {
+            for (const e of document.querySelectorAll("[" + atributo + "]")) {
+                for (const id of idsDe(e.getAttribute(atributo))) {
+                    if (!document.getElementById(id)) colgantes.push(donde(e) + " " + atributo + "=" + id + " (no existe)");
+                }
+            }
+        }
+
+        const cuenta = new Map();
+        for (const e of document.querySelectorAll("[id]")) cuenta.set(e.id, (cuenta.get(e.id) ?? 0) + 1);
+        const duplicados = [...cuenta].filter(([, n]) => n > 1).map(([id, n]) => id + " x" + n);
+
+        const botones = [...vista.querySelectorAll("button")].filter((b) => !b.closest("[hidden]") && !conNombre(b)).map((b) => donde(b) + " sin nombre");
+        const enlaces = [...vista.querySelectorAll("a[href]")].filter((a) => !a.closest("[hidden]") && !conNombre(a)).map((a) => donde(a) + " sin nombre");
+        const imagenes = [...vista.querySelectorAll("img")].filter((i) => i.getAttribute("alt") === null).map((i) => String(i.src).slice(-40) + " sin alt");
+
+        return { h1, saltos, sinNombre, sinCaption, sinScope, sinFilaTh, sinEtiqueta, colgantes, duplicados, botones, enlaces, imagenes };
+    });
+}
+
 async function ingresar(pagina) {
     await pagina.goto(`${BASE}#/`);
     await pagina.waitForSelector("form input[type=email]");
@@ -196,13 +297,36 @@ try {
         ...meta.recursos.map((r) => `/r/${r.ruta}`),
         "/r/provincias/nuevo", "/r/proveedores/nuevo", "/r/empleados/nuevo",
     ];
+    // Las pantallas de negocio (las que se migraron a Vue) llevan la auditoria
+    // estructural completa; los 23 CRUD genericos son la MISMA pantalla con
+    // otros datos, asi que les alcanza la bateria corta.
+    const COMPLETA = [
+        ["h1", "un solo h1 y es el título de la vista"],
+        ["saltos", "jerarquía de encabezados sin saltos"],
+        ["sinNombre", "cada sección con nombre accesible"],
+        ["sinCaption", "cada tabla con caption"],
+        ["sinScope", "encabezados de columna con scope"],
+        ["sinFilaTh", "cada fila empieza por su encabezado (th scope=row)"],
+        ["sinEtiqueta", "cada control con etiqueta accesible"],
+        ["colgantes", "sin referencias ARIA a ids que no existen"],
+        ["duplicados", "sin ids duplicados"],
+        ["botones", "cada botón con nombre accesible"],
+        ["enlaces", "cada enlace con nombre accesible"],
+        ["imagenes", "cada imagen con alt"],
+    ];
+    const CORTA = COMPLETA.filter(([c]) => c === "colgantes" || c === "duplicados");
+
     for (const ruta of rutas) {
         await visitar(p, ruta);
         const violaciones = await axe(p);
-        const sinErrores = p.errores.length === 0;
         const cabe = await sinScroll(p);
-        ok(violaciones.length === 0 && sinErrores && cabe, `${ruta}`,
-            [...violaciones, ...p.errores, ...(cabe ? [] : await desbordes(p))].join(" | "));
+        ok(violaciones.length === 0, `${ruta} · WCAG 2.2 AA (axe)`, violaciones.join(" | "));
+        ok(p.errores.length === 0, `${ruta} · sin errores de JavaScript`, p.errores.join(" | "));
+        ok(cabe, `${ruta} · sin scroll horizontal`, cabe ? "" : (await desbordes(p)).join(" | "));
+        const hallado = await auditarPantalla(p);
+        for (const [clave, titulo] of ruta.startsWith("/r/") ? CORTA : COMPLETA) {
+            ok((hallado[clave] ?? []).length === 0, `${ruta} · ${titulo}`, (hallado[clave] ?? []).join(" | "));
+        }
         p.errores = [];
     }
 

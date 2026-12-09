@@ -13,7 +13,7 @@
     <template v-for="(g, i) in visibles" :key="g.titulo">
         <ul v-if="g.fijo" class="menu-fijo">
             <li v-for="e in g.enlaces" :key="e.ruta">
-                <a :href="`#${e.ruta}`" :aria-current="esActual(e) ? 'page' : null">{{ e.texto }}</a>
+                <a :href="`#${e.ruta}`" :data-ruta="e.ruta" :aria-current="esActual(e) ? 'page' : null">{{ e.texto }}</a>
             </li>
         </ul>
 
@@ -32,7 +32,7 @@
             </h2>
             <ul :id="`${base}-${i}`" :hidden="abierta !== i">
                 <li v-for="e in g.enlaces" :key="e.ruta">
-                    <a :href="`#${e.ruta}`" :aria-current="esActual(e) ? 'page' : null">{{ e.texto }}</a>
+                    <a :href="`#${e.ruta}`" :data-ruta="e.ruta" :aria-current="esActual(e) ? 'page' : null">{{ e.texto }}</a>
                 </li>
             </ul>
         </section>
