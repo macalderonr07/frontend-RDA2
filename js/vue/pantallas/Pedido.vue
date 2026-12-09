@@ -128,7 +128,8 @@ import Cargando from "../componentes/Cargando.vue";
 import EncabezadoVista from "../componentes/EncabezadoVista.vue";
 import Insignia from "../componentes/Insignia.vue";
 import Tabla from "../componentes/Tabla.vue";
-import { anunciar, formato } from "../../core/dom.js";
+import { formato } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { VentaModelo } from "../../models/negocio.model.js";
 import { RecursoModelo } from "../../models/recurso.model.js";
@@ -148,7 +149,7 @@ const puede = {
 const cargando = ref(true);
 const p = ref(null);
 const error = ref(null);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 const opciones = { metodos: [], puntos: [], motivos: [] };
 
 const saldo = computed(() => Math.round((p.value.total - p.value.cubierto) * 100) / 100);
@@ -197,15 +198,6 @@ const columnasComprobantes = [
     { titulo: "SRI", clave: "estado_sri", valor: (c) => formato.texto(c.estado_sri) },
 ];
 
-const avisar = {
-    exito(mensaje) {
-        aviso.value = { tipo: "success", mensaje, titulo: null };
-        anunciar(mensaje);
-    },
-    error(e, titulo = "No se pudo completar la acción") {
-        aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo };
-    },
-};
 
 async function cargar(mensaje) {
     try {

@@ -52,7 +52,8 @@ import EncabezadoVista from "../componentes/EncabezadoVista.vue";
 import Insignia from "../componentes/Insignia.vue";
 import Paginacion from "../componentes/Paginacion.vue";
 import Tabla from "../componentes/Tabla.vue";
-import { anunciar, el, formato, plural } from "../../core/dom.js";
+import { el, formato, plural } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { marcarCampo } from "../../core/validacion.js";
 import { sesion } from "../../core/sesion.js";
 import { CompraModelo } from "../../models/negocio.model.js";
@@ -66,7 +67,7 @@ const puedePagar = sesion.puede("PAGO_REGISTRAR");
 const cargando = ref(true);
 const filas = ref([]);
 const metaPagina = ref(null);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 const proveedores = ref([]);
 const metodos = ref([]);
 const estado = { page: 1, orden: null, dir: "asc" };
@@ -93,11 +94,6 @@ const ordenServidor = computed(() => ({
     },
 }));
 
-const exito = (mensaje) => {
-    aviso.value = { tipo: "success", mensaje, titulo: null };
-    anunciar(mensaje);
-};
-const fallo = (e) => (aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo: "No se pudo completar la acción" });
 
 async function cargar(mensaje) {
     try {
@@ -109,9 +105,9 @@ async function cargar(mensaje) {
         filas.value = data;
         metaPagina.value = meta;
     } catch (e) {
-        fallo(e);
+        avisar.error(e);
     }
-    if (mensaje) exito(mensaje);
+    if (mensaje) avisar.exito(mensaje);
 }
 
 async function irAPagina(n) {

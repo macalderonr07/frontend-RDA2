@@ -76,7 +76,7 @@ import PanelFormas from "./producto/PanelFormas.vue";
 import PanelGeneral from "./producto/PanelGeneral.vue";
 import PanelProveedores from "./producto/PanelProveedores.vue";
 import PanelVariantes from "./producto/PanelVariantes.vue";
-import { anunciar } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { ProductoModelo } from "../../models/negocio.model.js";
 import { RecursoModelo } from "../../models/recurso.model.js";
@@ -90,7 +90,7 @@ const puede = { catalogo: sesion.puede("CATALOGO_GESTIONAR"), precios: sesion.pu
 const cargando = ref(true);
 const producto = ref(null);
 const error = ref(null);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 const pestana = ref("variantes");
 const opciones = reactive({ categorias: [], tarifas: [], marcas: [] });
 
@@ -109,18 +109,6 @@ const paneles = computed(() => [
 ]);
 
 // Una sola alerta a la vez, como la zona de alertas de la version anterior
-const avisar = {
-    exito(mensaje) {
-        aviso.value = { tipo: "success", mensaje, titulo: null };
-        anunciar(mensaje);
-    },
-    error(e, titulo = "No se pudo completar la acción") {
-        aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo };
-    },
-    info(mensaje) {
-        aviso.value = { tipo: "info", mensaje, titulo: null };
-    },
-};
 
 const acciones = usarAccionesProducto({
     producto,

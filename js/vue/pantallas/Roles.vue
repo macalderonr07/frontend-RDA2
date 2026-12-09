@@ -66,7 +66,7 @@ import { onMounted, ref } from "vue";
 import Alerta from "../componentes/Alerta.vue";
 import Cargando from "../componentes/Cargando.vue";
 import EncabezadoVista from "../componentes/EncabezadoVista.vue";
-import { anunciar } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { SeguridadModelo } from "../../models/negocio.model.js";
 import { usarAccionesRol } from "../seguridad-acciones.js";
@@ -77,13 +77,8 @@ const cargando = ref(true);
 const error = ref(null);
 const lista = ref([]);
 const todos = ref([]);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 
-const avisar = {
-    error(e, titulo = "No se pudo completar la acción") {
-        aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo };
-    },
-};
 
 async function cargar(mensaje) {
     try {
@@ -97,10 +92,7 @@ async function cargar(mensaje) {
         error.value = e?.message ?? String(e);
         return;
     }
-    if (mensaje) {
-        aviso.value = { tipo: "success", mensaje, titulo: null };
-        anunciar(mensaje);
-    }
+    if (mensaje) avisar.exito(mensaje);
 }
 
 const acciones = usarAccionesRol({ recargar: cargar, avisar });

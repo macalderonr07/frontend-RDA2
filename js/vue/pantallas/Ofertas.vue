@@ -50,7 +50,8 @@ import Cargando from "../componentes/Cargando.vue";
 import EncabezadoVista from "../componentes/EncabezadoVista.vue";
 import Insignia from "../componentes/Insignia.vue";
 import Tabla from "../componentes/Tabla.vue";
-import { anunciar, formato } from "../../core/dom.js";
+import { formato } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { ProductoModelo } from "../../models/negocio.model.js";
 import { RecursoModelo } from "../../models/recurso.model.js";
@@ -59,7 +60,7 @@ import { dialogoFormulario } from "../dialogos.js";
 const puede = sesion.puede("PRECIO_GESTIONAR");
 const cargando = ref(true);
 const filas = ref([]);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 const productos = ref([]);
 
 const columnas = [
@@ -71,19 +72,14 @@ const columnas = [
     { titulo: "Líneas vendidas", numerica: true, clave: "lineas_vendidas", valor: (o) => o.lineas_vendidas },
 ];
 
-const exito = (mensaje) => {
-    aviso.value = { tipo: "success", mensaje, titulo: null };
-    anunciar(mensaje);
-};
-const fallo = (e) => (aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo: "No se pudo completar la acción" });
 
 async function cargar(mensaje) {
     try {
         filas.value = await ProductoModelo.ofertas();
     } catch (e) {
-        fallo(e);
+        avisar.error(e);
     }
-    if (mensaje) exito(mensaje);
+    if (mensaje) avisar.exito(mensaje);
 }
 
 async function cambiar(o, activa) {
@@ -91,7 +87,7 @@ async function cambiar(o, activa) {
         await ProductoModelo.cambiarOferta(o.id_oferta, { activa });
         await cargar(activa ? "Oferta reactivada." : "Oferta pausada.");
     } catch (e) {
-        fallo(e);
+        avisar.error(e);
     }
 }
 

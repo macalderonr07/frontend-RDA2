@@ -35,7 +35,8 @@ import Cargando from "../componentes/Cargando.vue";
 import EncabezadoVista from "../componentes/EncabezadoVista.vue";
 import Insignia from "../componentes/Insignia.vue";
 import Tabla from "../componentes/Tabla.vue";
-import { anunciar, formato } from "../../core/dom.js";
+import { formato } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { VentaModelo } from "../../models/negocio.model.js";
 import { RecursoModelo } from "../../models/recurso.model.js";
@@ -44,7 +45,7 @@ import { dialogoFormulario } from "../dialogos.js";
 const puede = sesion.puede("PAGO_REGISTRAR");
 const cargando = ref(true);
 const filas = ref([]);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 const clientes = ref([]);
 const metodos = ref([]);
 
@@ -57,10 +58,6 @@ const columnas = [
     { titulo: "Estado", valor: (c) => (c.dias_vencida > 0 ? `Vencida ${c.dias_vencida} días` : "Al día") },
 ];
 
-const exito = (mensaje) => {
-    aviso.value = { tipo: "success", mensaje, titulo: null };
-    anunciar(mensaje);
-};
 
 async function cargar(mensaje) {
     try {
@@ -68,7 +65,7 @@ async function cargar(mensaje) {
     } catch (e) {
         aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo: "No se pudo completar la acción" };
     }
-    if (mensaje) exito(mensaje);
+    if (mensaje) avisar.exito(mensaje);
 }
 
 const abonar = () =>

@@ -91,7 +91,8 @@ import Cargando from "../componentes/Cargando.vue";
 import EncabezadoVista from "../componentes/EncabezadoVista.vue";
 import Insignia from "../componentes/Insignia.vue";
 import Tabla from "../componentes/Tabla.vue";
-import { anunciar, el, enUnidadCompra, formato, nombreCompra, plural } from "../../core/dom.js";
+import { el, enUnidadCompra, formato, nombreCompra, plural } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { CompraModelo } from "../../models/negocio.model.js";
 import { confirmar, dialogo } from "../../views/componentes.js";
@@ -107,7 +108,7 @@ const puedeRecibir = sesion.puede("INV_RECEPCIONAR");
 const cargando = ref(true);
 const oc = ref(null);
 const error = ref(null);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 
 const pendiente = computed(() => oc.value.lineas.some((l) => l.cantidad_pendiente > 0));
 const descripcion = computed(() => {
@@ -127,11 +128,6 @@ const columnas = [
     { titulo: "Pendiente", numerica: true, clave: "cantidad_pendiente", valor: (l) => `${formato.numero(l.cantidad_pendiente)} ${l.unidad}` },
 ];
 
-const exito = (mensaje) => {
-    aviso.value = { tipo: "success", mensaje, titulo: null };
-    anunciar(mensaje);
-};
-const fallo = (e) => (aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo: "No se pudo completar la acción" });
 
 async function cargar(mensaje) {
     try {
@@ -141,7 +137,7 @@ async function cargar(mensaje) {
         oc.value = null;
         return;
     }
-    if (mensaje) exito(mensaje);
+    if (mensaje) avisar.exito(mensaje);
 }
 
 async function cambiar(nuevo, titulo, mensaje) {
@@ -150,7 +146,7 @@ async function cambiar(nuevo, titulo, mensaje) {
         await CompraModelo.cambiarEstado(props.id, nuevo);
         await cargar(`La orden quedó ${nuevo.toLowerCase()}.`);
     } catch (e) {
-        fallo(e);
+        avisar.error(e);
     }
 }
 const emitir = () => cambiar("EMITIDA", "Emitir al proveedor", "La orden queda emitida y bodega podrá recibirla.");
@@ -285,7 +281,7 @@ onMounted(async () => {
     await cargar();
     const mensaje = sessionStorage.getItem("ce_admin_mensaje");
     sessionStorage.removeItem("ce_admin_mensaje");
-    if (mensaje && oc.value) exito(mensaje);
+    if (mensaje && oc.value) avisar.exito(mensaje);
     cargando.value = false;
 });
 </script>

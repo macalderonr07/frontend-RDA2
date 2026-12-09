@@ -109,7 +109,8 @@ import Cargando from "../componentes/Cargando.vue";
 import EncabezadoVista from "../componentes/EncabezadoVista.vue";
 import Insignia from "../componentes/Insignia.vue";
 import Tabla from "../componentes/Tabla.vue";
-import { anunciar, formato } from "../../core/dom.js";
+import { formato } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { CotizacionModelo } from "../../models/negocio.model.js";
 import { usarAccionesCotizacion, vencimiento } from "../cotizacion-acciones.js";
@@ -120,7 +121,7 @@ const puede = sesion.puede("VENTA_REGISTRAR");
 const cargando = ref(true);
 const cot = ref(null);
 const error = ref(null);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 
 const editable = computed(() => Boolean(cot.value?.editable) && puede);
 
@@ -132,15 +133,6 @@ const columnas = [
     { titulo: "Disponible hoy", numerica: true, clave: "disponible", valor: (l) => formato.numero(l.disponible ?? 0) },
 ];
 
-const avisar = {
-    exito(mensaje) {
-        aviso.value = { tipo: "success", mensaje, titulo: null };
-        anunciar(mensaje);
-    },
-    error(e, titulo = "No se pudo completar la acción") {
-        aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo };
-    },
-};
 
 const acciones = usarAccionesCotizacion({
     cot,

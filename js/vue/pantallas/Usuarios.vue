@@ -67,7 +67,8 @@ import EncabezadoVista from "../componentes/EncabezadoVista.vue";
 import Insignia from "../componentes/Insignia.vue";
 import Paginacion from "../componentes/Paginacion.vue";
 import Tabla from "../componentes/Tabla.vue";
-import { anunciar, formato, nuevoId } from "../../core/dom.js";
+import { formato, nuevoId } from "../../core/dom.js";
+import { usarAviso } from "../aviso.js";
 import { sesion } from "../../core/sesion.js";
 import { SeguridadModelo } from "../../models/negocio.model.js";
 import { usarAccionesUsuario } from "../seguridad-acciones.js";
@@ -78,7 +79,7 @@ const idQ = nuevoId("q");
 const cargando = ref(true);
 const filas = ref([]);
 const metaPagina = ref(null);
-const aviso = ref(null);
+const { aviso, avisar } = usarAviso();
 const q = ref("");
 const roles = ref([]);
 const estado = { page: 1, q: "", orden: null, dir: "asc" };
@@ -115,10 +116,7 @@ async function cargar(mensaje) {
     } catch (e) {
         aviso.value = { tipo: "danger", mensaje: e?.message ?? String(e), titulo: "No se pudo completar la acción" };
     }
-    if (mensaje) {
-        aviso.value = { tipo: "success", mensaje, titulo: null };
-        anunciar(mensaje);
-    }
+    if (mensaje) avisar.exito(mensaje);
 }
 
 const acciones = usarAccionesUsuario({ roles: () => roles.value, recargar: cargar });
