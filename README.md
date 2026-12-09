@@ -16,10 +16,10 @@ el CRUD de todos los catálogos.
   indicadores se acomodan solas (`auto-fit`, `minmax`).
 - **Tema claro y oscuro** (diseño reversible): sigue `prefers-color-scheme`,
   tiene un botón con `aria-pressed` y se recuerda en el navegador.
-- **JavaScript ES6+ en módulos** con arquitectura **MVC**, sin frameworks de
-  JS más allá de Bootstrap.
-- **Datos en JSON** desde la API de administración (`../servidor`), con
-  `fetch`.
+- **Vue 3** (componentes de un archivo `.vue` con `<script setup>`) compilado
+  con **Vite**, organizado en **MVC** (ver abajo). 34 pantallas y 16
+  componentes reutilizables.
+- **Datos en JSON** desde la API de administración, con `fetch`.
 
 ## Arquitectura MVC
 
@@ -34,16 +34,29 @@ js/core/
   validacion.js       regex de /api/v1/meta, aria-invalid, resumen de errores
   dom.js              el()/montar(): DOM con textContent (nunca innerHTML con datos), anuncios
 js/models/            MODELO: AuthModelo, RecursoModelo (CRUD genérico) y modelos de negocio
-js/views/             VISTA: componentes accesibles, formulario genérico, vistas por módulo
-js/controllers/       CONTROLADOR: une modelo y vista por sección, maneja errores
-scripts/servir.mjs    servidor estático de desarrollo
+js/vue/
+  pantallas/*.vue     VISTA: una por pantalla (34)
+  componentes/*.vue   VISTA: tabla, pestañas, diálogo, insignias, menús (16)
+  *-acciones.js       CONTROLADOR: composables que orquestan (pedir, validar, avisar, ir a)
+  productos.js        DOMINIO: reglas que no dependen de la pantalla
+  compras.js            (combinaciones de variantes, formas de venta,
+  ventas.js              equivalencias con la unidad del proveedor...).
+  inventario.js          Son las que cubren las pruebas unitarias.
+  montar.js           monta la app de Vue de cada ruta
+js/views/             VISTA: componentes y ayudantes que todavía usan los diálogos
+pruebas/              pruebas unitarias (node:test)
 scripts/verificar.mjs verificación en navegador (Playwright + axe-core)
 ```
 
-Los módulos pequeños (compras, ventas, seguridad, reportes) componen su vista
-dentro del controlador con los componentes de `views/componentes.js`. Los de
-más lógica de presentación (productos, inventario, CRUD genérico) tienen su
-archivo de vista propio.
+**El reparto MVC está explicado con código del repositorio en
+[docs/MVC-EN-VUE.md](docs/MVC-EN-VUE.md)**, porque Vue no "es" MVC y conviene
+decir qué hace de qué: el `.vue` pinta y recibe eventos (vista), el composable
+`*-acciones.js` orquesta (controlador), `js/models/` y `js/core/api.js` son lo
+único que habla con la API (modelo), y los módulos de dominio tienen las reglas
+puras.
+
+No queda nada de la versión anterior hecha a mano: `js/controllers/` tiene
+**0 archivos** y cada ruta monta Vue.
 
 **El CRUD de los catálogos no se programa tabla por tabla.** La API publica en
 `GET /api/v1/meta` la descripción de cada recurso (campos, tipos, relaciones,
@@ -102,11 +115,23 @@ Requiere la API de administración corriendo (repositorio
 `api-administracion`, puerto 5070).
 
 ```bash
-npm install          # solo para la verificación (Playwright y axe-core)
-npm run serve        # http://localhost:8090
-npm run verificar    # 196 verificaciones en navegador (la API debe estar corriendo)
-npm run verificar:sin-api   # accesibilidad del ingreso, teclado y errores, sin API
+npm ci               # dependencias (Vite, Vue, ESLint, Playwright, axe-core)
+npm run dev          # desarrollo con recarga (Vite)
+npm run lint         # análisis estático (ESLint + eslint-plugin-vue)
+npm test             # 33 pruebas unitarias (node:test), sin navegador ni API
+npm run build        # compila a dist/
+npm run serve        # sirve dist/ en http://localhost:8090
+npm run verificar    # 670 comprobaciones en navegador (la API debe estar corriendo)
+npm run verificar:sin-api   # las 16 que no necesitan API (son las del CI)
 ```
+
+Las tres primeras no necesitan ni API ni navegador: son segundos, y las corre
+el CI en cada *pull request*. Las pruebas unitarias cubren las reglas puras
+—dígito verificador de la cédula, cuántas variantes genera una combinación,
+formas de venta, equivalencias, qué opción del menú se marca, validación
+compartida con el servidor, orden de una tabla—. Lo que necesita foco, ARIA o
+repintado se prueba en Chromium de verdad, porque simular el DOM probaría el
+simulador y no la pantalla.
 
 `npm run auditar:formularios` recorre **todos** los formularios (el CRUD de
 cada recurso, los asistentes y los diálogos: 45) y comprueba en cada campo:
@@ -114,8 +139,13 @@ etiqueta, mensaje de error enlazado con `aria-describedby`, `aria-invalid` al
 fallar, resumen de errores que recibe el foco y enlaces que llevan el foco a
 cada campo.
 
-`npm run verificar` recorre las 49 pantallas en modo claro, y una muestra en
-oscuro y en celular, con axe-core (WCAG 2.2 AA). Revisa además teclado, foco,
+`npm run verificar` recorre las 49 rutas en modo claro (26 de negocio y los 23
+CRUD genéricos), y una muestra en oscuro y en celular, con axe-core (WCAG 2.2
+AA). Cada pantalla de negocio pasa además una auditoría estructural de 13
+puntos —un solo `h1`, jerarquía sin saltos, tablas con `caption` y `scope`,
+campos con etiqueta, referencias ARIA que no apuntan al vacío, nombre accesible
+que incluye el texto visible (WCAG 2.5.3)— y los CRUD genéricos, que son la
+misma pantalla con otros datos, pasan la versión corta. Revisa además teclado, foco,
 errores accesibles y los flujos de CRUD genérico, alta de producto con el
 asistente y cambio de precio. Ingresa con el administrador del `.env` del
 servidor, sin mostrar la clave.
@@ -129,6 +159,9 @@ servidor, sin mostrar la clave.
 tres cosas:
 
 1. Verifica:
+   - **ESLint** (`npm run lint`);
+   - **las pruebas unitarias** (`npm test`);
+   - que el build de Vite pase;
    - la sintaxis de todos los módulos;
    - Bootstrap con SRI;
    - `npm run verificar:sin-api` en Chromium.
@@ -141,3 +174,14 @@ Variables*, y el workflow la escribe en `js/config.js`.
 
 - **Sin la variable:** el ingreso avisa que falta configurar la API.
 - **En la API:** el dominio de Pages debe estar en `CLIENT_ORIGIN`, por CORS.
+
+### También en Netlify
+
+[`netlify.toml`](netlify.toml) deja el panel listo para publicarse en Netlify
+(el enunciado del RDA 3 nombra Render, Vercel y Netlify): conectar el
+repositorio y definir `ADMIN_API_URL` como variable de entorno. El build hace
+lo mismo que el workflow de Pages —escribir `js/config.js` con la URL— y no
+hace falta ninguna regla de redirección, porque el router es por hash.
+
+> El despliegue del proyecto completo y los criterios del RDA 3 están en
+> [Backend-RDA2 › docs/RDA3.md](https://github.com/macalderonr07/Backend-RDA2/blob/main/docs/RDA3.md).
