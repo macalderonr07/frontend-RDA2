@@ -20,7 +20,11 @@
 # interpreten las barras invertidas ni las comillas de adentro.
 
 [build]
-  command = 'npm run build && node -e "const u=process.env.ADMIN_API_URL; if(u){require(`fs`).writeFileSync(`dist/js/config.js`,`window.ADMIN_API_URL = ${JSON.stringify(u)};`);console.log(`API configurada:`,u)}else{console.log(`Sin ADMIN_API_URL: el panel avisara que falta configurar la API`)}"'
+  # Dos pasos y ninguna comilla que negociar: el build de Vite y el guion que
+  # escribe la configuracion. Antes esto era un `node -e` con JavaScript dentro
+  # de comillas dobles, y Netlify fallaba porque la shell interpretaba las
+  # comillas invertidas como sustitucion de comandos.
+  command = "npm run build && npm run preparar-sitio"
   publish = "dist"
 
 # No hace falta regla de redireccion: el router es por HASH (#/productos/12),

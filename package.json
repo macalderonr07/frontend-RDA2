@@ -12,7 +12,8 @@
     "verificar": "vite build && node scripts/verificar.mjs",
     "verificar:sin-api": "vite build && node scripts/verificar-sin-api.mjs",
     "auditar:formularios": "node scripts/auditar-formularios.mjs",
-    "serve": "vite build && node scripts/servir.mjs"
+    "serve": "vite build && node scripts/servir.mjs",
+    "preparar-sitio": "node scripts/preparar-sitio.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
