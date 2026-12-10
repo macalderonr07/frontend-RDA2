@@ -2,7 +2,7 @@
 // Acciones de una cotizacion: agregar un producto, confirmarla como pedido y
 // descartarla. Es el CONTROLADOR de esa ficha; los dialogos siguen siendo los
 // imperativos (se convierten en la ultima etapa).
-import { anunciar, el, formato, montar, nuevoId } from "../core/dom.js";
+import { el, formato, montar, nuevoId } from "../core/dom.js";
 import { navegar } from "../core/router.js";
 import { CotizacionModelo, VentaModelo } from "../models/negocio.model.js";
 import { alerta, confirmar, dialogo } from "../views/componentes.js";
@@ -40,7 +40,6 @@ export function usarAccionesCotizacion({ cot, refrescar, avisar }) {
         agregarProducto() {
             const idBusca = nuevoId("busca");
             const resultados = el("div", { class: "mt-3" });
-            let d;
 
             const elegir = async (idProducto) => {
                 const p = await VentaModelo.producto(idProducto);
@@ -108,7 +107,7 @@ export function usarAccionesCotizacion({ cot, refrescar, avisar }) {
                     el("input", { id: idBusca, name: "q", type: "search", class: "form-control", placeholder: "Nombre o código" })),
                 el("button", { type: "submit", class: "btn btn-outline-primary" }, "Buscar"));
 
-            d = dialogo({ titulo: `Agregar producto a ${c().numero}`, contenido: [buscar, resultados] });
+            const d = dialogo({ titulo: `Agregar producto a ${c().numero}`, contenido: [buscar, resultados] });
             d.abrir();
         },
 
@@ -137,7 +136,6 @@ export function usarAccionesCotizacion({ cot, refrescar, avisar }) {
                     { nombre: "costoEnvio", etiqueta: "Costo del envío (USD)", tipo: "dinero", ayuda: "0 si no se le cobra el envío" }
                 );
             }
-            let d;
             const { form } = formulario({
                 campos,
                 valores: { entrega: "LOCAL", idDireccion: direcciones[0]?.valor, costoEnvio: 0 },
@@ -163,7 +161,7 @@ export function usarAccionesCotizacion({ cot, refrescar, avisar }) {
             const sincronizarEnvio = () => zonaEnvio.forEach((z) => { z.hidden = entrega.value !== "DOMICILIO"; });
             entrega.addEventListener("change", sincronizarEnvio);
             sincronizarEnvio();
-            d = dialogo({
+            const d = dialogo({
                 titulo: `Confirmar ${c().numero} como pedido`,
                 contenido: [
                     el("p", { class: "text-body-secondary" }, "Se crea el pedido con estos productos, con los precios y ofertas vigentes, y se reserva el stock."),

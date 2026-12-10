@@ -108,7 +108,6 @@ export function dialogoCompra({ p, alAgregar }) {
             el("div", { id: `${idCostoUnico}-e`, class: "invalid-feedback", "aria-live": "polite" })));
     }
 
-    let d;
     const form = el("form", { novalidate: true }, resumen,
         el("p", { class: "text-body-secondary" }, p.compra
             ? `${p.codigo} · se compra por ${p.compra.descripcion}${factor ? `; al inventario entra en ${p.unidad}` : ""}. Lo sugerido completa el stock mínimo.`
@@ -150,7 +149,7 @@ export function dialogoCompra({ p, alAgregar }) {
     });
 
     pintar();
-    d = dialogo({ titulo: `Pedir ${p.nombre}`, contenido: form, grande: true });
+    const d = dialogo({ titulo: `Pedir ${p.nombre}`, contenido: form, grande: true });
     return d;
 }
 

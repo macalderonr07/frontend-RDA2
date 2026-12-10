@@ -66,7 +66,9 @@ export function descargarCsv(nombre, columnas, filas) {
     };
     const lineas = [columnas.map((c) => celda(c.titulo)).join(";"), ...filas.map((f) => columnas.map((c) => celda(f[c.clave])).join(";"))];
     // El BOM es lo que hace que Excel abra las tildes bien
-    const blob = new Blob([`﻿${lineas.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
+    // El BOM (\uFEFF) va primero para que Excel abra el CSV como UTF-8: sin el,
+    // las tildes y las eñes salen rotas.
+    const blob = new Blob([`\uFEFF${lineas.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${nombre}.csv`;

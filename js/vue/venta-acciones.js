@@ -12,13 +12,12 @@ import { sesion } from "../core/sesion.js";
 import { aplicarErroresApi, marcarCampo, mostrarResumen } from "../core/validacion.js";
 import { VentaModelo } from "../models/negocio.model.js";
 import { RecursoModelo } from "../models/recurso.model.js";
-import { alerta, campo, confirmar, dialogo, resumenErrores } from "../views/componentes.js";
+import { campo, confirmar, dialogo, resumenErrores } from "../views/componentes.js";
 import { formulario } from "../views/formulario.js";
 import { formularioFacturacion, usarSectores } from "../views/venta.view.js";
 import { ESTADOS } from "./ventas.js";
 
 function dialogoFormulario({ titulo, campos, valores, textoEnviar, alEnviar, ayuda = null, extra = null }) {
-    let d;
     const { form } = formulario({
         campos,
         valores,
@@ -29,7 +28,7 @@ function dialogoFormulario({ titulo, campos, valores, textoEnviar, alEnviar, ayu
             d.cerrar();
         },
     });
-    d = dialogo({ titulo, contenido: [ayuda ? el("p", { class: "text-body-secondary" }, ayuda) : null, extra, form], grande: Boolean(extra) });
+    const d = dialogo({ titulo, contenido: [ayuda ? el("p", { class: "text-body-secondary" }, ayuda) : null, extra, form], grande: Boolean(extra) });
     d.abrir();
 }
 
@@ -161,7 +160,6 @@ export function usarAccionesPedido({ id, recargar, avisar, opciones }) {
                 ? campo({ nombre: "plazoDias", etiqueta: "Plazo del crédito (días)", tipo: "entero", requerido: true, valor: 30, ayuda: "El saldo queda como cuenta por cobrar" })
                 : null;
 
-            let d;
             const form = el("form", { novalidate: true }, resumen,
                 credito ? el("p", {}, `Se factura todo y el saldo de ${formato.dinero(Math.round((p.total - p.cubierto) * 100) / 100)} queda como crédito del cliente.`) : null,
                 tipo, zonaNombre, punto, plazo,
@@ -221,7 +219,7 @@ export function usarAccionesPedido({ id, recargar, avisar, opciones }) {
 
             // los datos de facturacion nuevos son su PROPIO formulario: van fuera
             // del de emitir (no se anidan forms)
-            d = dialogo({ titulo: `${credito ? "Factura a crédito" : "Comprobante"} del pedido #${p.id_pedido}`, contenido: [form, zonaNuevo], grande: true });
+            const d = dialogo({ titulo: `${credito ? "Factura a crédito" : "Comprobante"} del pedido #${p.id_pedido}`, contenido: [form, zonaNuevo], grande: true });
             d.abrir();
         },
 

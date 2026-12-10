@@ -4,7 +4,7 @@
 //   views/       -> construyen el DOM accesible (sin innerHTML con datos)
 //   controllers/ -> orquestan: piden al modelo, pintan la vista, manejan errores
 //   core/        -> router por hash, cliente API, sesion, validacion, utilidades
-import { anunciar, el, montar } from "./core/dom.js";
+import { anunciar } from "./core/dom.js";
 import { antes, iniciarRouter, navegar, noEncontrada, resolver, ruta, rutaActual } from "./core/router.js";
 import { sesion } from "./core/sesion.js";
 import { cargarPatrones, patron } from "./core/validacion.js";
@@ -47,7 +47,6 @@ import { AuthModelo } from "./models/auth.model.js";
 import { rutaActual as rutaVista } from "./vue/layout.js";
 
 const app = document.getElementById("app");
-const contenido = document.getElementById("contenido");
 const menu = document.getElementById("menu");
 const contenidoMenu = document.getElementById("contenidoMenu");
 const botonMenu = document.getElementById("botonMenu");

@@ -425,7 +425,6 @@ function cambiarCliente() {
 }
 
 function abrirAlta(sugerido = "") {
-    let d;
     const form = formularioCliente({
         ciudades: ciudades.value,
         sugerido,
@@ -437,12 +436,11 @@ function abrirAlta(sugerido = "") {
             anunciar(`Cliente ${ficha.nombre} creado y elegido`);
         },
     });
-    d = dialogo({ titulo: "Cliente nuevo", contenido: form, grande: true });
+    const d = dialogo({ titulo: "Cliente nuevo", contenido: form, grande: true });
     d.abrir();
 }
 
 function agregarDireccion() {
-    let d;
     const f = formularioDireccion({
         ciudades: ciudades.value,
         alGuardar: async (datos) => {
@@ -453,7 +451,7 @@ function agregarDireccion() {
             anunciar("Dirección agregada y elegida");
         },
     });
-    d = dialogo({ titulo: `Dirección de ${cliente.value.nombre}`, contenido: f, grande: true });
+    const d = dialogo({ titulo: `Dirección de ${cliente.value.nombre}`, contenido: f, grande: true });
     d.abrir();
 }
 
