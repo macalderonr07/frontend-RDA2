@@ -170,18 +170,29 @@ tres cosas:
 
 La URL de la API sale de la variable del repositorio **`ADMIN_API_URL`**, que
 debe ser https. Está en *Settings › Secrets and variables › Actions ›
-Variables*, y el workflow la escribe en `js/config.js`.
+Variables*, y [`scripts/preparar-sitio.mjs`](scripts/preparar-sitio.mjs) la
+añade al final de `js/config.js`.
 
 - **Sin la variable:** el ingreso avisa que falta configurar la API.
 - **En la API:** el dominio de Pages debe estar en `CLIENT_ORIGIN`, por CORS.
 
 ### También en Netlify
 
-[`netlify.toml`](netlify.toml) deja el panel listo para publicarse en Netlify
-(el enunciado del RDA 3 nombra Render, Vercel y Netlify): conectar el
-repositorio y definir `ADMIN_API_URL` como variable de entorno. El build hace
-lo mismo que el workflow de Pages —escribir `js/config.js` con la URL— y no
-hace falta ninguna regla de redirección, porque el router es por hash.
+El panel está publicado **también en Netlify**:
+<https://comercial-elite-adm.netlify.app/>. Lo configura
+[`netlify.toml`](netlify.toml): conectar el repositorio y definir
+`ADMIN_API_URL` como variable de entorno. No hace falta ninguna regla de
+redirección, porque el router es por hash.
+
+**Los dos despliegues corren el mismo guion** (`npm run build && npm run
+preparar-sitio`), y eso no es casualidad: antes había dos recetas para escribir
+la misma URL —un `printf` en el workflow y un `node -e` aquí— y la de Netlify
+estaba rota (comillas invertidas que la shell interpretaba como sustitución de
+comandos). El sitio daba 404 mientras Pages publicaba sin problemas, así que el
+fallo no se veía por ningún lado. Una receta, un resultado.
+
+> El dominio de Netlify también tiene que estar en `CLIENT_ORIGIN` de la API, o
+> el navegador bloquea las peticiones por CORS.
 
 > El despliegue del proyecto completo y los criterios del RDA 3 están en
 > [Backend-RDA2 › docs/RDA3.md](https://github.com/macalderonr07/Backend-RDA2/blob/main/docs/RDA3.md).

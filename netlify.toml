@@ -11,13 +11,11 @@
 # repositorio en GitHub). El comando de abajo hace el resto.
 #
 # Por que el segundo comando: la URL de la API no esta escrita en el codigo. El
-# panel la lee de window.ADMIN_API_URL, que vive en js/config.js; en GitHub
-# Pages ese archivo lo escribe el workflow y aqui lo escribe el build. Sin la
-# variable el panel no falla en silencio: la pantalla de ingreso avisa que falta
-# configurar la API.
-#
-# La cadena va entre comillas simples (cadena literal de TOML) para que no se
-# interpreten las barras invertidas ni las comillas de adentro.
+# panel la lee de window.ADMIN_API_URL, que vive en js/config.js, y ese archivo
+# lo completa scripts/preparar-sitio.mjs. Es EL MISMO guion que usa el workflow
+# de GitHub Pages, a proposito: antes habia dos recetas para lo mismo y la de
+# aqui estaba rota sin que nadie se enterara. Sin la variable el panel no falla
+# en silencio: la pantalla de ingreso avisa que falta configurar la API.
 
 [build]
   # Dos pasos y ninguna comilla que negociar: el build de Vite y el guion que
