@@ -77,18 +77,15 @@ jobs:
         env:
           ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
         run: |
+          # La configuración la escribe el MISMO guion que usa Netlify
+          # (scripts/preparar-sitio.mjs), para que los dos despliegues publiquen
+          # exactamente lo mismo. Antes esto era un printf aquí y un node -e en
+          # el netlify.toml: dos recetas, y la de Netlify estaba rota.
+          npm run preparar-sitio
           rm -rf _site && mkdir _site
-          # dist/ lo dejo "vite build" (lo corre npm run verificar:sin-api).
-          # js/config.js y js/tema-inicial.js salen de public/ y se copian tal
-          # cual, asi que el reemplazo de la URL de la API sigue funcionando.
+          # dist/ lo deja "vite build" (lo corre npm run verificar:sin-api);
+          # js/config.js y js/tema-inicial.js salen de public/ y se copian tal cual.
           cp -r dist/. _site/
-          if [ -n "$ADMIN_API_URL" ]; then
-            [[ "$ADMIN_API_URL" =~ ^https://[^[:space:]\"\'\<\>]+$ ]] || { echo "ADMIN_API_URL debe ser una URL https"; exit 1; }
-            printf 'window.ADMIN_API_URL = %s;\n' "$(node -p 'JSON.stringify(process.env.ADMIN_API_URL)')" > _site/js/config.js
-            echo "API configurada: $ADMIN_API_URL"
-          else
-            echo "Sin ADMIN_API_URL: el ingreso avisará que falta configurar la API"
-          fi
 
       - name: Subir el sitio verificado
         if: github.event_name != 'pull_request'
